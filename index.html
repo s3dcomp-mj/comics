@@ -1889,31 +1889,48 @@
 
   const pagePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), DIST);
 
-  /* 공간 안 언어 버튼 (몰입 모드·VR에서 페이지 아래에 표시) */
-  const langBar = new THREE.Group(); langBar.position.set(0, -PAGE_H / 2 - 0.3, -DIST + 0.02); langBar.visible = false; scene.add(langBar);
-  const LB_W = 0.44, LB_H = 0.16, LB_GAP = 0.05;
-  const langBtns = Object.keys(LANGS).map((L, i, arr) => {
-    const cv = document.createElement('canvas'); cv.width = 352; cv.height = 128;
+  /* 공간 안 버튼 (몰입 모드·VR): 페이지 오른쪽에 작은 언어 아이콘(한·EN·日)과 종료 버튼을 세로로 둔다.
+     장면에 고정이라 아래로 스크롤해도 늘 눈높이 오른쪽에 있다. */
+  const langBar = new THREE.Group(); langBar.position.set(PAGE_W / 2 + 0.34, 0.22, -DIST + 0.02); langBar.visible = false; scene.add(langBar);
+  const LB = 0.15, LB_GAP = 0.035, LB_SHORT = { ko: '한', en: 'EN', ja: '日' };
+  function sideBtn(key, y) {
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
     const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.encoding = THREE.sRGBEncoding;
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(LB_W, LB_H), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-    mesh.position.x = (i - (arr.length - 1) / 2) * (LB_W + LB_GAP); mesh.renderOrder = 4000; langBar.add(mesh);
-    return { L, cv, tex, mesh };
-  });
-  function drawLangBar() {
-    langBtns.forEach(b => {
-      const c = b.cv.getContext('2d'), on = b.L === lang; c.clearRect(0, 0, 352, 128);
-      rr(c, 4, 4, 344, 120, 28); c.fillStyle = on ? '#12c98c' : '#0a0a0a'; c.fill(); c.lineWidth = 4; c.strokeStyle = on ? '#12c98c' : '#2e2e2e'; c.stroke();
-      c.fillStyle = on ? '#03150e' : '#eef3ef'; c.font = "700 44px 'Noto Sans KR', 'Noto Sans JP', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(LANGS[b.L], 176, 66);
-      b.tex.needsUpdate = true;
-    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(LB, LB), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false }));
+    mesh.position.y = y; mesh.renderOrder = 4000; langBar.add(mesh);
+    return { key, cv, tex, mesh, hov: false };
   }
+  const langBtns = Object.keys(LANGS).map((L, i) => Object.assign(sideBtn(L, -i * (LB + LB_GAP)), { L }));
+  const exitBtn = sideBtn('exit', -3 * (LB + LB_GAP) - 0.07);
+  const sideBtns = langBtns.concat([exitBtn]);
+  function drawSideBtn(b) {
+    const c = b.cv.getContext('2d'), on = b.L && b.L === lang; c.clearRect(0, 0, 128, 128);
+    rr(c, 4, 4, 120, 120, 30);
+    c.fillStyle = on ? '#f2f2f2' : b.hov ? '#2a2a2a' : 'rgba(14,14,14,.86)'; c.fill();
+    c.lineWidth = 4; c.strokeStyle = on ? '#f2f2f2' : b.hov ? '#8a8a8a' : '#3a3a3a'; c.stroke();
+    c.fillStyle = on ? '#0b0b0b' : '#ededed'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    if (b.key === 'exit') {
+      c.strokeStyle = '#ededed'; c.lineWidth = 9; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(44, 38); c.lineTo(84, 78); c.moveTo(84, 38); c.lineTo(44, 78); c.stroke();
+      c.font = "600 20px 'Pretendard', 'Noto Sans KR', sans-serif"; c.fillText('종료', 64, 104);
+    } else {
+      c.font = "700 " + (b.L === 'en' ? 46 : 54) + "px 'Pretendard', 'Noto Sans KR', 'Noto Sans JP', sans-serif"; c.fillText(LB_SHORT[b.L], 64, 68);
+    }
+    b.tex.needsUpdate = true;
+  }
+  function drawLangBar() { sideBtns.forEach(drawSideBtn); }
   drawLangBar(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawLangBar);
   function pickLang(ray) {
     if (!langBar.visible || Math.abs(ray.direction.z) < 1e-6) return null;
     const t = (langBar.position.z - ray.origin.z) / ray.direction.z; if (t <= 0) return null;
     const px = ray.origin.x + ray.direction.x * t, py = ray.origin.y + ray.direction.y * t;
-    const b = langBtns.find(x => Math.abs(px - x.mesh.position.x) <= LB_W / 2 && Math.abs(py - langBar.position.y) <= LB_H / 2);
-    return b ? { lang: b.L, p: new THREE.Vector3(px, py, langBar.position.z) } : null;
+    const b = sideBtns.find(x => x.mesh.visible && Math.abs(px - langBar.position.x) <= LB / 2 + 0.01 && Math.abs(py - (langBar.position.y + x.mesh.position.y)) <= LB / 2 + 0.01);
+    return b ? { lang: b.L || null, exit: b.key === 'exit', btn: b, p: new THREE.Vector3(px, py, langBar.position.z) } : null;
+  }
+  function hoverSide(b) { sideBtns.forEach(x => { const h = x === b; if (x.hov !== h) { x.hov = h; drawSideBtn(x); } }); }
+  function exitImmersive() {
+    if (renderer.xr.isPresenting && renderer.xr.getSession()) { renderer.xr.getSession().end(); return; }
+    if (locked() && document.exitPointerLock) document.exitPointerLock();
   }
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2(), hit = new THREE.Vector3(), tipW = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpM = new THREE.Matrix4();
@@ -2099,7 +2116,7 @@
   function rayOnPage(ray) { const p = ray.intersectPlane(pagePlane, tmpV); return !!p && Math.abs(p.x) <= PAGE_W / 2 + 0.1 && Math.abs(p.y - curPageY()) <= PAGE_H / 2 + 0.1; }
   function doSelect(ray, inputSource) {
     const lg = pickLang(ray);
-    if (lg) { if (lg.lang !== lang) setLang(lg.lang); return; }
+    if (lg) { if (lg.exit) exitImmersive(); else if (lg.lang && lg.lang !== lang) setLang(lg.lang); return; }
     const h = pickElement(ray);
     const its = h ? activeIx(h.o.e, 'select') : [];
     if (its.length) { its.forEach(it => runAction(it, h.o.e, inputSource)); return; }
@@ -2437,6 +2454,9 @@
 
     if (renderer.xr.isPresenting) {
       ctlSim.visible = false; laser.visible = false; cursor.visible = false;
+      let hv = null;
+      for (let i = 0; i < 2 && !hv; i++) { const ctl = renderer.xr.getController(i); tmpM.identity().extractRotation(ctl.matrixWorld); const r = new THREE.Ray(tmpV.setFromMatrixPosition(ctl.matrixWorld).clone(), new THREE.Vector3(0, 0, -1).applyMatrix4(tmpM)); const lg = pickLang(r); if (lg) hv = lg.btn; }
+      hoverSide(hv);
       const s = renderer.xr.getSession();
       if (s) s.inputSources.forEach(src => {
         const ax = src.gamepad && src.gamepad.axes; if (!ax || ax.length < 4) return;
@@ -2458,7 +2478,7 @@
       ctlSim.visible = false; laser.visible = false;   // 화면 위 가상 컨트롤러·레이저는 그리지 않고 커서 고리만 표시
       raycaster.setFromCamera(laserNdc(), camera);
       const pk = pickElement(raycaster.ray);
-      const lgH = pickLang(raycaster.ray);
+      const lgH = pickLang(raycaster.ray); hoverSide(lgH ? lgH.btn : null);
       const interactive = !!lgH || (!!pk && activeIx(pk.o.e, 'select').length > 0);
       const got = lgH ? hit.copy(lgH.p) : pk ? hit.copy(pk.p) : raycaster.ray.intersectPlane(pagePlane, hit);
       tip.getWorldPosition(tipW);
