@@ -1960,8 +1960,8 @@
   const handBtn = sideBtn('hand', -4 * (LB + LB_GAP) - 0.05);
   const exitBtn = sideBtn('exit', -5 * (LB + LB_GAP) - 0.1);
   const sideBtns = langBtns.concat([sndBtn, handBtn, exitBtn]);
-  const HAND_STYLES = ['line', 'mesh', 'dots', 'none'], HAND_NAMES = { line: '선', mesh: '메시', dots: '점', none: '숨김' };
-  const handStyle = () => HAND_STYLES.indexOf(state.meta.handStyle) >= 0 ? state.meta.handStyle : 'line';
+  const HAND_STYLES = ['wire', 'line', 'mesh', 'dots', 'none'], HAND_NAMES = { wire: '와이어', line: '선', mesh: '메시', dots: '점', none: '숨김' };
+  const handStyle = () => HAND_STYLES.indexOf(state.meta.handStyle) >= 0 ? state.meta.handStyle : 'wire';
   function drawSideBtn(b) {
     const c = b.cv.getContext('2d'), on = b.L && b.L === lang; c.clearRect(0, 0, 128, 128);
     rr(c, 4, 4, 120, 120, 30);
@@ -2553,6 +2553,8 @@
   const jointGeo = new THREE.SphereGeometry(1, 10, 8), jointMat = new THREE.MeshBasicMaterial({ color: LIN(0xf2f2f2), transparent: true, opacity: 0.75, depthTest: false });
   // 메시 손: 'mesh'를 고르면 WebXR 입력 프로필의 generic-hand 모델을 그때 불러온다
   const HAND_PATH = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/';
+  const handWireMat = new THREE.MeshBasicMaterial({ color: LIN(0x5ab8ff), wireframe: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  const handFillMat = new THREE.MeshBasicMaterial({ color: LIN(0x1a4f8f), transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false });
   const handMat = new THREE.MeshStandardMaterial({ color: LIN(0xeeeeee), roughness: 0.55, metalness: 0, transparent: true, opacity: 0.85 });
   const handMeshes = [null, null], handLoad = [0, 0], handSide = ['left', 'right'];
   for (let i = 0; i < 2; i++) renderer.xr.getHand(i).addEventListener('connected', ev => { if (ev.data && ev.data.handedness) handSide[i] = ev.data.handedness; });
@@ -2562,9 +2564,18 @@
     const ld = new THREE.GLTFLoader(); ld.setPath(HAND_PATH);
     ld.load(handSide[i] + '.glb', gltf => {
       const obj = gltf.scene.children[0]; hand.add(obj);
-      obj.traverse(m => { if (m.isMesh) { m.material = handMat; m.frustumCulled = false; m.renderOrder = 4400; } });
+      // 와이어프레임용: 같은 뼈대를 쓰는 복제 메시 두 개 (하늘색 발광 선 + 아주 옅은 푸른 면)
+      const wires = [];
+      obj.traverse(m => { if (m.isMesh) { m.material = handMat; m.frustumCulled = false; m.renderOrder = 4400; if (m.isSkinnedMesh) wires.push(m); } });
+      const wireParts = [];
+      wires.forEach(m => {
+        const w = new THREE.SkinnedMesh(m.geometry, handWireMat); w.bind(m.skeleton, m.bindMatrix); w.frustumCulled = false; w.renderOrder = 4402;
+        const f = new THREE.SkinnedMesh(m.geometry, handFillMat); f.bind(m.skeleton, m.bindMatrix); f.frustumCulled = false; f.renderOrder = 4401;
+        [w, f].forEach(x => { x.position.copy(m.position); x.quaternion.copy(m.quaternion); x.scale.copy(m.scale); });
+        m.parent.add(f, w); wireParts.push({ base: m, w, f });
+      });
       const names = ['wrist'].concat(...HAND_BONES.map(b => b[1]));
-      handMeshes[i] = { obj, bones: [...new Set(names)].map(n => { const b = obj.getObjectByName(n); if (b) b.jointName = n; return b; }).filter(Boolean) };
+      handMeshes[i] = { obj, wireParts, bones: [...new Set(names)].map(n => { const b = obj.getObjectByName(n); if (b) b.jointName = n; return b; }).filter(Boolean) };
     }, undefined, () => { handLoad[i] = 2; });
   }
   // 검지로 가리키는 자세(검지만 펴고 나머지는 접음)로 손을 올리면 다음 장, 내리면 이전 장
@@ -2595,16 +2606,17 @@
       if (!hand.joints) continue;
       handPoint(i, hand, now);
       // 손 모양: 선 / 메시 / 점 / 숨김
-      if (hs === 'mesh') ensureHandMesh(i, hand);
+      const meshy = hs === 'mesh' || hs === 'wire';
+      if (meshy) ensureHandMesh(i, hand);
       const hm = handMeshes[i];
-      if (hm) { hm.obj.visible = hs === 'mesh'; if (hs === 'mesh') hm.bones.forEach(b => { const j = hand.joints[b.jointName]; if (j && j.visible) { b.position.copy(j.position); b.quaternion.copy(j.quaternion); } }); }
+      if (hm) { hm.obj.visible = meshy; hm.wireParts.forEach(p => { p.base.visible = hs === 'mesh'; p.w.visible = p.f.visible = hs === 'wire'; }); if (meshy) hm.bones.forEach(b => { const j = hand.joints[b.jointName]; if (j && j.visible) { b.position.copy(j.position); b.quaternion.copy(j.quaternion); } }); }
       Object.keys(hand.joints).forEach(k => {
         const j = hand.joints[k];
         if (hs === 'dots' && !j.userData.ball) { const b = new THREE.Mesh(jointGeo, jointMat); b.renderOrder = 4500; b.scale.setScalar(k.indexOf('tip') >= 0 ? 0.008 : 0.006); j.add(b); j.userData.ball = b; }
-        if (j.userData.ball) j.userData.ball.visible = hs === 'dots' || (hs === 'mesh' && !hm && handLoad[i] === 2);   // 메시를 못 불러오면 점으로
+        if (j.userData.ball) j.userData.ball.visible = hs === 'dots' || (hs === 'mesh' && !hm && handLoad[i] === 2);   // 메시를 못 불러오면 점으로 (와이어는 선으로)
       });
       const ln = handLines[i], pa = ln.geometry.attributes.position; let any = false;
-      if (hs !== 'line') { ln.visible = false; ctlDrag(i); continue; }
+      if (hs !== 'line' && !(hs === 'wire' && !hm && handLoad[i] === 2)) { ln.visible = false; ctlDrag(i); continue; }
       HAND_BONES.forEach((b, n) => {
         const a = hand.joints[b[0]], c = hand.joints[b[1]];
         if (a && c && a.visible && c.visible) { any = true; pa.setXYZ(n * 2, a.position.x, a.position.y, a.position.z); pa.setXYZ(n * 2 + 1, c.position.x, c.position.y, c.position.z); }
