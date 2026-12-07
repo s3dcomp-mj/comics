@@ -640,7 +640,7 @@
           <label class="plx" for="plxRange" title="고개를 돌릴 때 앞뒤 요소가 벌어지는 정도. VR에서는 요소 간 깊이 차이를 이 값에 맞춰 보여 줌 (4 = 에디터 깊이 그대로, 2 = 절반, 10 = 2.5배, 0 = 평면)">깊이 시차<input id="plxRange" type="range" min="0" max="10" step="0.1" value="2"><b id="plxVal">2.0</b></label>
           <div class="row">
             <button class="btn" id="muteBtn" type="button" aria-pressed="false">사운드 켜짐</button>
-            <label class="plx" for="mrRange" title="MR에서 페이지까지의 거리. 가까울수록 모니터·책상 같은 실제 물건보다 앞에 떠 보입니다 (보이는 크기는 같음)">MR 거리<input id="mrRange" type="range" min="0.5" max="3.6" step="0.05" value="0.9"><b id="mrVal">0.90m</b></label>
+            <label class="plx" for="mrRange" title="MR에서 페이지까지의 거리. 가까울수록 모니터·책상 같은 실제 물건보다 앞에 떠 보입니다 (보이는 크기는 같음)">MR 거리<input id="mrRange" type="range" min="0.3" max="3.6" step="0.05" value="0.6"><b id="mrVal">0.60m</b></label>
             <button class="btn" id="sharpBtn" type="button" aria-pressed="true" title="VR·MR에서 렌더 해상도를 높이고 가장자리 흐림(포비에이션)을 꺼서 글자를 또렷하게. 다음에 VR·MR에 들어갈 때 적용">선명한 글자 켜짐</button>
             <button class="btn" id="gzBtn" type="button" aria-pressed="true" title="바라보는 컷만 또렷하게, 나머지는 반투명하게">시선 강조 켜짐</button>
             <button class="btn" id="immBtn" type="button">몰입 모드</button>
@@ -2250,7 +2250,7 @@
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   /* 시선 강조: 바라보는 컷(이미지) 하나와 그 위의 말풍선·레이어만 또렷하게, 나머지는 반투명하게 */
   const GZ_DIM = 0.28, PAGE_DIM = 0.3; let gzCut = null;
-  const gzOn = () => state.meta.gazeFocus !== false;
+  const gzOn = () => state.meta.gazeFocus !== false && !renderer.xr.isPresenting;   // VR·MR에서는 머리 방향에 따른 강조를 쓰지 않는다 (PC 미리보기에서만)
   const gzRect = o => ({ pid: o.pid, x: o.e.x, y: o.e.y, w: o.e.w, h: elH(o.e) });
   function updateGazeFocus(dt) {
     if (!gzOn()) { gzCut = null; }
@@ -2459,9 +2459,9 @@
     if (ev.button === 2) requestPage(state.cur - 1);
     else { raycaster.setFromCamera(centerNdc, camera); doSelect(raycaster.ray.clone(), null); }
   });
-  const mrDist = () => (typeof state.meta.mrDist === 'number' ? state.meta.mrDist : 0.9);
+  const mrDist = () => (typeof state.meta.mrDist === 'number' ? state.meta.mrDist : 0.6);
   function mrUi() { $('mrRange').value = mrDist(); $('mrVal').textContent = mrDist().toFixed(2) + 'm'; }
-  $('mrRange').addEventListener('input', ev => { state.meta.mrDist = clamp(parseFloat(ev.target.value) || 0.9, 0.5, 3.6); mrUi(); });
+  $('mrRange').addEventListener('input', ev => { state.meta.mrDist = clamp(parseFloat(ev.target.value) || 0.6, 0.3, 3.6); mrUi(); });
   function sharpUi() { const on = sharpOn(); $('sharpBtn').setAttribute('aria-pressed', String(on)); $('sharpBtn').textContent = on ? '선명한 글자 켜짐' : '선명한 글자 꺼짐'; }
   $('sharpBtn').addEventListener('click', () => { state.meta.sharpText = !sharpOn(); sharpUi(); refreshLiveBalloons(); toast(sharpOn() ? 'VR·MR에서 글자를 더 또렷하게 보여 줍니다' : '기본 화질로 보여 줍니다'); });
   function gzUi() { const on = gzOn(); $('gzBtn').setAttribute('aria-pressed', String(on)); $('gzBtn').textContent = on ? '시선 강조 켜짐' : '시선 강조 꺼짐'; }
@@ -2520,36 +2520,34 @@
     const hand = renderer.xr.getHand(i); scene.add(hand);
     hand.userData.balls = null;
   }
-  // 손 메시: WebXR 입력 프로필의 generic-hand 모델을 불러와 관절에 맞춰 움직인다. 못 불러오면 관절 점으로 대신한다
-  const HAND_PATH = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/';
-  const HAND_JOINTS = ['wrist', 'thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip', 'index-finger-metacarpal', 'index-finger-phalanx-proximal', 'index-finger-phalanx-intermediate', 'index-finger-phalanx-distal', 'index-finger-tip', 'middle-finger-metacarpal', 'middle-finger-phalanx-proximal', 'middle-finger-phalanx-intermediate', 'middle-finger-phalanx-distal', 'middle-finger-tip', 'ring-finger-metacarpal', 'ring-finger-phalanx-proximal', 'ring-finger-phalanx-intermediate', 'ring-finger-phalanx-distal', 'ring-finger-tip', 'pinky-finger-metacarpal', 'pinky-finger-phalanx-proximal', 'pinky-finger-phalanx-intermediate', 'pinky-finger-phalanx-distal', 'pinky-finger-tip'];
-  const handMat = new THREE.MeshStandardMaterial({ color: LIN(0xeeeeee), roughness: 0.55, metalness: 0, transparent: true, opacity: 0.85 });
-  const handMeshes = [null, null], handFail = [false, false];
-  for (let i = 0; i < 2; i++) {
-    const hand = renderer.xr.getHand(i);
-    hand.addEventListener('connected', ev => {
-      const src = ev.data; if (!src || !src.hand || handMeshes[i] || handFail[i] === 'loading') return;
-      handFail[i] = 'loading';
-      const ld = new THREE.GLTFLoader(); ld.setPath(HAND_PATH);
-      ld.load(src.handedness + '.glb', gltf => {
-        const obj = gltf.scene.children[0]; hand.add(obj);
-        obj.traverse(m => { if (m.isMesh) { m.material = handMat; m.frustumCulled = false; m.renderOrder = 4400; } });
-        handMeshes[i] = { obj, bones: HAND_JOINTS.map(n => { const b = obj.getObjectByName(n); if (b) b.jointName = n; return b; }) };
-        handFail[i] = false;
-      }, undefined, () => { handFail[i] = true; });
-    });
-  }
+  // 손: 관절을 잇는 가는 선(뼈대)으로 그린다
+  const FINGERS = ['thumb', 'index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'];
+  const HAND_BONES = [];
+  FINGERS.forEach(f => {
+    const seg = f === 'thumb' ? ['metacarpal', 'phalanx-proximal', 'phalanx-distal', 'tip'] : ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'];
+    HAND_BONES.push(['wrist', f + '-' + seg[0]]);
+    for (let k = 0; k < seg.length - 1; k++) HAND_BONES.push([f + '-' + seg[k], f + '-' + seg[k + 1]]);
+  });
+  [['index-finger-phalanx-proximal', 'middle-finger-phalanx-proximal'], ['middle-finger-phalanx-proximal', 'ring-finger-phalanx-proximal'], ['ring-finger-phalanx-proximal', 'pinky-finger-phalanx-proximal']].forEach(b => HAND_BONES.push(b));   // 손바닥 가로선
+  const handLineMat = new THREE.LineBasicMaterial({ color: LIN(0xf2f2f2), transparent: true, opacity: 0.8, depthTest: false });
+  const handLines = [0, 1].map(i => {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(HAND_BONES.length * 6), 3));
+    const ln = new THREE.LineSegments(geo, handLineMat); ln.frustumCulled = false; ln.renderOrder = 4500; ln.visible = false;
+    renderer.xr.getHand(i).add(ln); return ln;
+  });
   const jointGeo = new THREE.SphereGeometry(1, 10, 8), jointMat = new THREE.MeshBasicMaterial({ color: LIN(0xf2f2f2), transparent: true, opacity: 0.75, depthTest: false });
   function updateHands() {
     for (let i = 0; i < 2; i++) {
       const hand = renderer.xr.getHand(i);
       if (!hand.joints) continue;
-      const hm = handMeshes[i];
-      if (hm) {   // 메시 손: 뼈를 관절 위치·회전에 맞춘다
-        hm.bones.forEach(b => { if (!b) return; const j = hand.joints[b.jointName]; if (j && j.visible) { b.position.copy(j.position); b.quaternion.copy(j.quaternion); } });
-        ctlDrag(i); continue;
-      }
-      if (handFail[i] !== true) { ctlDrag(i); continue; }   // 불러오는 중에는 점을 그리지 않는다
+      const ln = handLines[i], pa = ln.geometry.attributes.position; let any = false;
+      HAND_BONES.forEach((b, n) => {
+        const a = hand.joints[b[0]], c = hand.joints[b[1]];
+        if (a && c && a.visible && c.visible) { any = true; pa.setXYZ(n * 2, a.position.x, a.position.y, a.position.z); pa.setXYZ(n * 2 + 1, c.position.x, c.position.y, c.position.z); }
+        else { pa.setXYZ(n * 2, 0, 0, 0); pa.setXYZ(n * 2 + 1, 0, 0, 0); }
+      });
+      pa.needsUpdate = true; ln.visible = any;
+      ctlDrag(i); continue;
       Object.keys(hand.joints).forEach(k => {
         const j = hand.joints[k];
         if (!j.userData.ball) { const b = new THREE.Mesh(jointGeo, jointMat); b.renderOrder = 4500; b.scale.setScalar(k.indexOf('tip') >= 0 ? 0.008 : 0.006); j.add(b); j.userData.ball = b; }
