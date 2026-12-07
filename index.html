@@ -2504,7 +2504,8 @@
   function renderEye(eye) { camera.position.copy(head); camera.translateX((eye === 1 ? -1 : 1) * IPD / 2); camera.updateMatrixWorld(); eyeLayers(eye); renderer.render(scene, camera); }
 
   /* XR 컨트롤러 */
-  const rayGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.5)]);
+  const rayGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
+  const ctlRays = [], ctlSrc = [null, null];
   // 잡고(핀치·트리거) 위아래로 밀면 페이지를 넘긴다. 민 경우에는 놓을 때 선택으로 치지 않는다.
   const drags = [null, null];
   function ctlDrag(i) {
@@ -2524,7 +2525,11 @@
       doSelect(ray, ev.data);
     });
     ctl.addEventListener('squeeze', () => requestPage(state.cur - 1));
-    // 가리키는 선(레이)은 그리지 않는다: 손·시선 입력에서 시선 방향으로 긴 선이 생겨 거슬린다는 피드백
+    // 가리키는 선: 실제 컨트롤러를 쥐었을 때만 그린다 (손·시선 입력에는 그리지 않음). 길이는 매 프레임 닿는 곳까지
+    const ray = new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: LIN(0xe8e8e8), transparent: true, opacity: 0.6 }));
+    ray.visible = false; ray.frustumCulled = false; ctl.add(ray); ctlRays[i] = ray;
+    ctl.addEventListener('connected', ev => { ctlSrc[i] = ev.data || null; });
+    ctl.addEventListener('disconnected', () => { ctlSrc[i] = null; ray.visible = false; });
     scene.add(ctl);
     // 손 표시: 관절마다 작은 구를 그린다 (손이 잡히면 자동으로 관절이 채워진다)
     const hand = renderer.xr.getHand(i); scene.add(hand);
@@ -2638,6 +2643,16 @@
     if (renderer.xr.isPresenting) {
       ctlSim.visible = false; laser.visible = false; cursor.visible = false;
       let hv = null;
+      for (let i = 0; i < 2; i++) {   // 컨트롤러 선 길이: 버튼·그림·페이지에 닿는 곳까지
+        const src = ctlSrc[i], ray = ctlRays[i]; if (!ray) continue;
+        const isPad = !!src && !src.hand && src.targetRayMode === 'tracked-pointer' && !!src.gamepad;
+        ray.visible = isPad; if (!isPad) continue;
+        const ctl = renderer.xr.getController(i); tmpM.identity().extractRotation(ctl.matrixWorld);
+        const r = new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld), new THREE.Vector3(0, 0, -1).applyMatrix4(tmpM));
+        const lr = locRay(r), hitP = (pickLang(r) || pickElement(r) || {}).p || lr.intersectPlane(pagePlane, new THREE.Vector3());
+        const len = hitP ? Math.min(6, hitP.distanceTo(lr.origin) * worldK) : 1.5;
+        ray.scale.z = Math.max(0.02, len);
+      }
       for (let i = 0; i < 2 && !hv; i++) { const ctl = renderer.xr.getController(i); tmpM.identity().extractRotation(ctl.matrixWorld); const r = new THREE.Ray(tmpV.setFromMatrixPosition(ctl.matrixWorld).clone(), new THREE.Vector3(0, 0, -1).applyMatrix4(tmpM)); const lg = pickLang(r); if (lg) hv = lg.btn; }
       hoverSide(hv); updateHands();
       const s = renderer.xr.getSession();
