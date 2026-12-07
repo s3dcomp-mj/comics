@@ -2281,7 +2281,7 @@
       if (best) gzCut = gzRect(best.o);   // 컷 사이 빈 곳을 볼 때는 직전 컷을 유지
       else if (gzCut && gzCut.pid !== curPage().id) gzCut = null;
     }
-    const c = gzCut, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7), cpid = curPage().id;
+    const c = gzCut, k = reduceMotion || xrMode === 'mr' ? 1 : 1 - Math.exp(-dt * 7), cpid = curPage().id;
     live.forEach(o => {
       if (o.pid !== cpid) { o.gk = o.gk === undefined ? PAGE_DIM : o.gk + (PAGE_DIM - o.gk) * k; return; }   // 위아래 앞·뒤 페이지는 반투명
       let on = 1;
@@ -2562,29 +2562,27 @@
       handMeshes[i] = { obj, bones: [...new Set(names)].map(n => { const b = obj.getObjectByName(n); if (b) b.jointName = n; return b; }).filter(Boolean) };
     }, undefined, () => { handLoad[i] = 2; });
   }
-  // 검지 까딱으로 페이지 넘기기: 검지를 빠르게 굽혔다 펴면 넘긴다. 오른손 = 다음 장, 왼손 = 이전 장
-  const flicks = [{ ref: 0, hist: [], bent: 0, cool: 0 }, { ref: 0, hist: [], bent: 0, cool: 0 }];
+  // 검지로 가리키는 자세(검지만 펴고 나머지는 접음)로 손을 올리면 다음 장, 내리면 이전 장
+  const points = [{ y0: null, cool: 0 }, { y0: null, cool: 0 }];
   function jw(hand, n, v) { const j = hand.joints[n]; if (!j || !j.visible) return null; return j.getWorldPosition(v || new THREE.Vector3()); }
-  function handFlick(i, hand, now) {
-    const f = flicks[i];
-    const tip = jw(hand, 'index-finger-tip'), mc = jw(hand, 'index-finger-metacarpal'), th = jw(hand, 'thumb-tip');
-    if (!tip || !mc || !th) { f.hist.length = 0; f.bent = 0; return; }
-    const r = tip.distanceTo(mc);
-    f.hist.push({ t: now, r }); while (f.hist.length && now - f.hist[0].t > 1200) f.hist.shift();
-    f.ref = Math.max(...f.hist.map(x => x.r));   // 최근 1.2초 동안 가장 펴졌을 때 길이
-    if (now < f.cool || drags[i] || tip.distanceTo(th) < 0.035) { f.bent = 0; return; }   // 집기(핀치)와는 구분
-    if (!f.bent && r < f.ref * 0.8 && f.ref > 0.06) f.bent = now;                   // 굽힘 시작
-    else if (f.bent) {
-      if (now - f.bent > 500) f.bent = 0;                                            // 너무 느리면 무시
-      else if (r > f.ref * 0.9) { stepPage(handSide[i] === 'left' ? -1 : 1); f.bent = 0; f.cool = now + 350; }   // 다시 폈다: 한 번 까딱
-    }
+  function handPoint(i, hand, now) {
+    const P = points[i];
+    const w = jw(hand, 'wrist'), it = jw(hand, 'index-finger-tip'), mt = jw(hand, 'middle-finger-tip'), rt2 = jw(hand, 'ring-finger-tip'), pt = jw(hand, 'pinky-finger-tip'), th = jw(hand, 'thumb-tip');
+    if (!w || !it || !mt || !rt2 || !pt || !th) { P.y0 = null; return; }
+    const iL = it.distanceTo(w), pose = iL > 0.12 && mt.distanceTo(w) < iL * 0.72 && rt2.distanceTo(w) < iL * 0.72 && pt.distanceTo(w) < iL * 0.72 && it.distanceTo(th) > 0.04;
+    if (!pose || drags[i]) { P.y0 = null; return; }
+    const y = it.y;
+    if (P.y0 === null) { P.y0 = y; return; }
+    if (now < P.cool) { P.y0 = y; return; }
+    const dy = y - P.y0;
+    if (Math.abs(dy) > 0.07) { stepPage(dy > 0 ? 1 : -1); P.y0 = y; P.cool = now + 300; }   // 7cm 움직일 때마다 한 장
   }
   function updateHands() {
     const hs = handStyle(), now = performance.now();
     for (let i = 0; i < 2; i++) {
       const hand = renderer.xr.getHand(i);
       if (!hand.joints) continue;
-      handFlick(i, hand, now);
+      handPoint(i, hand, now);
       // 손 모양: 선 / 메시 / 점 / 숨김
       if (hs === 'mesh') ensureHandMesh(i, hand);
       const hm = handMeshes[i];
@@ -2631,7 +2629,7 @@
     if (!rt) return;
     const t = now / 1000;
     updateScroll(now, dt);
-    const gFade = clamp((now - pageStart) / 1000 / (reduceMotion ? 0.05 : FADE_IN), 0, 1);
+    const gFade = xrMode === 'mr' ? 1 : clamp((now - pageStart) / 1000 / (reduceMotion ? 0.05 : FADE_IN), 0, 1);   // MR: 페이지가 나타날 때 페이드 인 없이 바로
     if (now - lastAnim > 33) { live.forEach(o => { if (o.e.type === 'balloon') return; const a = assets[visAssetId(o.e)]; if (a.animated) renderStereoCanvas(a, t); }); lastAnim = now; }
     animatePage(now, gFade, dt);
     langBar.visible = locked() || renderer.xr.isPresenting;
