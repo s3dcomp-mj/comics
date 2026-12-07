@@ -605,7 +605,7 @@
             <button type="button" data-eye="wiggle" aria-pressed="false">깜빡임</button>
             <button type="button" data-eye="anaglyph" aria-pressed="false">적청</button>
           </div>
-          <label class="plx" for="plxRange" title="고개를 돌릴 때 앞뒤 요소가 벌어지는 정도. VR에서는 요소 간 깊이 차이를 이 값만큼 줄여 보여 줌 (4 = 그대로, 2 = 절반, 0 = 평면)">깊이 시차<input id="plxRange" type="range" min="0" max="4" step="0.1" value="2"><b id="plxVal">2.0</b></label>
+          <label class="plx" for="plxRange" title="고개를 돌릴 때 앞뒤 요소가 벌어지는 정도. VR에서는 요소 간 깊이 차이를 이 값에 맞춰 보여 줌 (4 = 에디터 깊이 그대로, 2 = 절반, 10 = 2.5배, 0 = 평면)">깊이 시차<input id="plxRange" type="range" min="0" max="10" step="0.1" value="2"><b id="plxVal">2.0</b></label>
           <div class="row">
             <button class="btn" id="muteBtn" type="button" aria-pressed="false">사운드 켜짐</button>
             <button class="btn" id="gzBtn" type="button" aria-pressed="true" title="바라보는 컷만 또렷하게, 나머지는 반투명하게">시선 강조 켜짐</button>
@@ -2245,8 +2245,8 @@
     // 깊이 시차: 고개 방향(과 머리 위치)에 따라 요소를 깊이에 비례해 민다. 페이지 면(깊이 0)은 고정, 앞쪽은 더 많이, 뒤쪽은 덜 움직인다.
     camera.getWorldDirection(plxDir); camera.getWorldPosition(plxPos);
     // VR에서는 고개·머리 움직임만으로 실제 시차가 생기므로 인공 시차는 끄고, 요소 간 깊이 차이를 '깊이 시차' 값(0~4 → 0~100%)만큼 줄여서 보여 준다
-    const inXR = renderer.xr.isPresenting, dS = inXR ? clamp(state.parallax / 4, 0, 1) : 1;
-    const plxX = inXR ? 0 : state.parallax * (plxDir.x + plxPos.x * 0.5), plxY = inXR ? 0 : state.parallax * (plxDir.y + plxPos.y * 0.5);
+    const inXR = renderer.xr.isPresenting, dS = inXR ? clamp(state.parallax / 4, 0, 2.5) : 1, p2 = Math.min(state.parallax, 4);
+    const plxX = inXR ? 0 : p2 * (plxDir.x + plxPos.x * 0.5), plxY = inXR ? 0 : p2 * (plxDir.y + plxPos.y * 0.5);   // PC 미리보기의 인공 시차는 4까지만
     live.forEach(o => {
       const e = o.e, L0 = loaded[o.pid];
       const el = L0 && L0.start === null && o.pid !== curPage().id ? 999 : pageElOf(o.pid, now);   // 아직 시작 안 한 앞·뒤 페이지는 완성된 모습을 흐리게 미리 보여 준다
@@ -3109,7 +3109,7 @@
     state.pages = pages;
     state.meta = Object.assign({ title: '새 작품', episode: 1 }, d.meta);
     state.cur = clamp(Number(d.cur) || 0, 0, pages.length - 1); state.sel = null;
-    if (Number.isFinite(d.parallax)) { state.parallax = clamp(d.parallax, 0, 4); $('plxRange').value = state.parallax; $('plxVal').textContent = state.parallax.toFixed(1); }
+    if (Number.isFinite(d.parallax)) { state.parallax = clamp(d.parallax, 0, 10); $('plxRange').value = state.parallax; $('plxVal').textContent = state.parallax.toFixed(1); }
     bumpUid(); ai.undo.length = 0; $('aiUndo').disabled = true;
     renderAll(); histReset();
     if (state.mode === 'preview' || renderer.xr.isPresenting) startPage();
