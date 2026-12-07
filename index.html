@@ -1889,10 +1889,23 @@
 
   const pagePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), DIST);
 
+  /* 위·아래 페이지 페더: 지금 페이지 바깥쪽을 배경색 그라데이션으로 덮어 가장자리가 부드럽게 사라지게 한다 */
+  function featherPlane(up) {
+    const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+    const c = cv.getContext('2d'), g = c.createLinearGradient(0, up ? 256 : 0, 0, up ? 0 : 256);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.3, 'rgba(0,0,0,0.3)'); g.addColorStop(0.75, 'rgba(0,0,0,0.85)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+    c.fillStyle = g; c.fillRect(0, 0, 4, 256);
+    const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    const H = PAGE_H * 1.6, m = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W * 4, H), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    m.position.set(0, (up ? 1 : -1) * (PAGE_H / 2 + 0.12 + H / 2), -DIST + 0.03); m.renderOrder = 3500; scene.add(m);   // 깊이 검사 없이 페이지 요소 위에 덮는다
+    return m;
+  }
+  const feathers = [featherPlane(true), featherPlane(false)];
+
   /* 공간 안 버튼 (몰입 모드·VR): 페이지 오른쪽에 작은 언어 아이콘(한·EN·日)과 종료 버튼을 세로로 둔다.
      장면에 고정이라 아래로 스크롤해도 늘 눈높이 오른쪽에 있다. */
   const langBar = new THREE.Group(); langBar.position.set(PAGE_W / 2 + 0.34, 0.22, -DIST + 0.02); langBar.visible = false; scene.add(langBar);
-  const LB = 0.15, LB_GAP = 0.035, LB_SHORT = { ko: '한', en: 'EN', ja: '日' };
+  const LB = 0.18, LB_GAP = 0.04, LB_SHORT = { ko: '한', en: 'EN', ja: '日' };
   function sideBtn(key, y) {
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
     const tex = new THREE.CanvasTexture(cv); tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.encoding = THREE.sRGBEncoding;
@@ -1901,15 +1914,23 @@
     return { key, cv, tex, mesh, hov: false };
   }
   const langBtns = Object.keys(LANGS).map((L, i) => Object.assign(sideBtn(L, -i * (LB + LB_GAP)), { L }));
-  const exitBtn = sideBtn('exit', -3 * (LB + LB_GAP) - 0.07);
-  const sideBtns = langBtns.concat([exitBtn]);
+  const sndBtn = sideBtn('sound', -3 * (LB + LB_GAP) - 0.05);
+  const exitBtn = sideBtn('exit', -4 * (LB + LB_GAP) - 0.1);
+  const sideBtns = langBtns.concat([sndBtn, exitBtn]);
   function drawSideBtn(b) {
     const c = b.cv.getContext('2d'), on = b.L && b.L === lang; c.clearRect(0, 0, 128, 128);
     rr(c, 4, 4, 120, 120, 30);
     c.fillStyle = on ? '#f2f2f2' : b.hov ? '#2a2a2a' : 'rgba(14,14,14,.86)'; c.fill();
     c.lineWidth = 4; c.strokeStyle = on ? '#f2f2f2' : b.hov ? '#8a8a8a' : '#3a3a3a'; c.stroke();
     c.fillStyle = on ? '#0b0b0b' : '#ededed'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    if (b.key === 'exit') {
+    if (b.key === 'sound') {
+      let on2 = true; try { on2 = soundOn; } catch (err) { }   // 처음 그릴 때는 사운드 변수가 아직 없다
+      c.fillStyle = '#ededed'; c.beginPath(); c.moveTo(30, 50); c.lineTo(46, 50); c.lineTo(66, 32); c.lineTo(66, 84); c.lineTo(46, 66); c.lineTo(30, 66); c.closePath(); c.fill();
+      c.strokeStyle = '#ededed'; c.lineWidth = 6; c.lineCap = 'round';
+      if (on2) { c.beginPath(); c.arc(68, 58, 14, -0.9, 0.9); c.stroke(); c.beginPath(); c.arc(68, 58, 26, -0.9, 0.9); c.stroke(); }
+      else { c.beginPath(); c.moveTo(76, 46); c.lineTo(98, 70); c.moveTo(98, 46); c.lineTo(76, 70); c.stroke(); }
+      c.font = "600 18px 'Pretendard', 'Noto Sans KR', sans-serif"; c.fillText(on2 ? '사운드' : '꺼짐', 64, 106);
+    } else if (b.key === 'exit') {
       c.strokeStyle = '#ededed'; c.lineWidth = 9; c.lineCap = 'round';
       c.beginPath(); c.moveTo(44, 38); c.lineTo(84, 78); c.moveTo(84, 38); c.lineTo(44, 78); c.stroke();
       c.font = "600 20px 'Pretendard', 'Noto Sans KR', sans-serif"; c.fillText('종료', 64, 104);
@@ -1925,7 +1946,7 @@
     const t = (langBar.position.z - ray.origin.z) / ray.direction.z; if (t <= 0) return null;
     const px = ray.origin.x + ray.direction.x * t, py = ray.origin.y + ray.direction.y * t;
     const b = sideBtns.find(x => x.mesh.visible && Math.abs(px - langBar.position.x) <= LB / 2 + 0.01 && Math.abs(py - (langBar.position.y + x.mesh.position.y)) <= LB / 2 + 0.01);
-    return b ? { lang: b.L || null, exit: b.key === 'exit', btn: b, p: new THREE.Vector3(px, py, langBar.position.z) } : null;
+    return b ? { lang: b.L || null, exit: b.key === 'exit', sound: b.key === 'sound', btn: b, p: new THREE.Vector3(px, py, langBar.position.z) } : null;
   }
   function hoverSide(b) { sideBtns.forEach(x => { const h = x === b; if (x.hov !== h) { x.hov = h; drawSideBtn(x); } }); }
   function exitImmersive() {
@@ -1952,7 +1973,7 @@
   let live = [], pageStart = 0, soundNodes = [], playingVideos = [];
   /* 세로 스크롤 미리보기: 페이지를 위에서 아래로 이어 붙이고, 스크롤 위치 근처의 페이지만 만들어 둔다(앞 1장 · 뒤 2장).
      페이지가 화면에 들어오는 순간 그 페이지의 등장 타이밍이 시작된다. */
-  const PGAP = 0.5, STEP = PAGE_H + PGAP;
+  const PGAP = 1.1, STEP = PAGE_H + PGAP;
   let loaded = {}, scroll = 0, scrollT = 0, soundPage = -1;
   const pageTopY = i => -i * STEP;
   const maxScroll = () => Math.max(0, (state.pages.length - 1) * STEP);
@@ -1981,7 +2002,7 @@
     const pg = state.pages[pi]; if (!pg || loaded[pg.id]) return;
     const grp = new THREE.Group(); grp.position.y = pageTopY(pi); pageGroup.add(grp);
     const fg = new THREE.BufferGeometry().setFromPoints([[-1, 1], [1, 1], [1, -1], [-1, -1]].map(q => new THREE.Vector3(q[0] * PAGE_W / 2, q[1] * PAGE_H / 2, 0)));
-    const frame = new THREE.LineLoop(fg, new THREE.LineBasicMaterial({ color: LIN(0x2c2c2c), transparent: true, opacity: 0.9 })); frame.renderOrder = -10; grp.add(frame);
+    const frame = new THREE.LineLoop(fg, new THREE.LineBasicMaterial({ color: LIN(0x2c2c2c), transparent: true, opacity: 0.9 })); frame.renderOrder = -10; frame.visible = false; grp.add(frame);   // 페이지 테두리는 그리지 않는다
     const L = loaded[pg.id] = { grp, frame, idx: pi, start: null };
     pg.elements.forEach(e => {
       if (e.type === 'sound') return;
@@ -2122,7 +2143,7 @@
   function rayOnPage(ray) { const p = ray.intersectPlane(pagePlane, tmpV); return !!p && Math.abs(p.x) <= PAGE_W / 2 + 0.1 && Math.abs(p.y - curPageY()) <= PAGE_H / 2 + 0.1; }
   function doSelect(ray, inputSource) {
     const lg = pickLang(ray);
-    if (lg) { if (lg.exit) exitImmersive(); else if (lg.lang && lg.lang !== lang) setLang(lg.lang); return; }
+    if (lg) { if (lg.exit) exitImmersive(); else if (lg.sound) $('muteBtn').click(); else if (lg.lang && lg.lang !== lang) setLang(lg.lang); return; }
     const h = pickElement(ray);
     const its = h ? activeIx(h.o.e, 'select') : [];
     if (its.length) { its.forEach(it => runAction(it, h.o.e, inputSource)); return; }
@@ -2205,7 +2226,6 @@
       else if (gzCut && gzCut.pid !== curPage().id) gzCut = null;
     }
     const c = gzCut, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7), cpid = curPage().id;
-    Object.keys(loaded).forEach(pid => { const L = loaded[pid]; L.frame.material.opacity = pid === cpid ? 0.9 : 0.3; });
     live.forEach(o => {
       if (o.pid !== cpid) { o.gk = o.gk === undefined ? PAGE_DIM : o.gk + (PAGE_DIM - o.gk) * k; return; }   // 위아래 앞·뒤 페이지는 반투명
       let on = 1;
@@ -2315,9 +2335,10 @@
   $('muteBtn').addEventListener('click', async () => {
     ensureAudio(); if (!A) return;
     soundOn = !soundOn;
-    if (soundOn) { await A.resume(); startPage(); } else { await A.suspend(); }
+    if (soundOn) { await A.resume(); enterPage(true); } else { await A.suspend(); }
     $('muteBtn').setAttribute('aria-pressed', String(!soundOn));
     $('muteBtn').textContent = soundOn ? '사운드 켜짐' : '사운드 꺼짐';
+    drawLangBar();
   });
 
   let eyeMode = 'headset';
