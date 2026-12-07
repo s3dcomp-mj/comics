@@ -257,7 +257,9 @@
   .preview .hud span { color: var(--text); font-family: var(--body); }
   .preview .pv-hint, .preview .toast { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 5px 13px; border-radius: 999px; background: rgba(10, 10, 10, .88); color: #dbe4de; font-size: 11px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
   .preview .pv-hint { bottom: 76px; }
-  .preview .vr-go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 40px; border-radius: 18px; border: 0; background: #f2f2f2; color: #0b0b0b; font-family: inherit; font-size: 22px; font-weight: 700; line-height: 1.2; cursor: pointer; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  .preview .vr-go-wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; display: flex; gap: 14px; }
+  .preview .vr-go-wrap[hidden] { display: none; }
+  .preview .vr-go { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 40px; border-radius: 18px; border: 0; background: #f2f2f2; color: #0b0b0b; font-family: inherit; font-size: 22px; font-weight: 700; line-height: 1.2; cursor: pointer; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
   .preview .vr-go small { font-size: 12px; font-weight: 500; color: #555; }
   .preview .vr-go[hidden] { display: none; }
   .preview .toast { top: 14px; color: var(--amber); }
@@ -436,6 +438,7 @@
   .sdot[data-s="ok"] { background: #e8e8e8; box-shadow: 0 0 0 3px rgba(255,255,255,.1); }
   .preview .hud { color: #fff; }
   .preview .hud::before { background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.15); }
+  #mrBtn[hidden] { display: none; }
   #vrBtn:not(:disabled) { background: #f2f2f2; color: #0b0b0b; border-color: transparent; font-weight: 700; }
   @media (max-width: 1240px) { .lp { width: 210px; } .rp { width: 260px; } .aip { width: 280px; } }
   @media (max-width: 900px) {
@@ -474,6 +477,7 @@
         <button type="button" data-lang="en" aria-pressed="false">English</button>
         <button type="button" data-lang="ja" aria-pressed="false">日本語</button>
       </div>
+      <button class="btn pill" id="mrBtn" type="button" hidden>MR로 보기</button>
       <button class="btn pill" id="vrBtn" type="button" disabled>VR 확인 중…</button>
     </div>
   </header>
@@ -591,7 +595,10 @@
           <div class="hud" id="pvHud">01 / 03<span>페이지</span></div>
           <div class="toast" id="pvToast"></div>
           <div class="pv-hint" id="pvHint"></div>
-          <button class="vr-go" id="vrGo" type="button" hidden>VR로 보기<small>헤드셋 전체 화면 · 고개로 둘러보기</small></button>
+          <div class="vr-go-wrap" id="vrGo" hidden>
+            <button class="vr-go" id="vrGoVR" type="button">VR로 보기<small>헤드셋 전체 화면 · 고개로 둘러보기</small></button>
+            <button class="vr-go" id="vrGoMR" type="button" hidden>MR로 보기<small>내 공간에 띄워 보기 · 패스스루</small></button>
+          </div>
         </div>
         <div class="pv-bar">
           <div class="row">
@@ -1855,7 +1862,7 @@
   /* ================= XR 미리보기 ================= */
   const pvBox = $('preview');
   const IPD = 0.064;
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });   // alpha: MR(패스스루)에서 배경을 비우기 위해
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 1);
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -2444,10 +2451,20 @@
 
   /* XR 컨트롤러 */
   const rayGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.5)]);
+  // 잡고(핀치·트리거) 위아래로 밀면 페이지를 넘긴다. 민 경우에는 놓을 때 선택으로 치지 않는다.
+  const drags = [null, null];
+  function ctlDrag(i) {
+    const d = drags[i]; if (!d) return;
+    const y = renderer.xr.getController(i).getWorldPosition(tmpV).y, dy = y - d.y;
+    if (Math.abs(dy) > 0.07) { stepPage(dy > 0 ? 1 : -1); d.y = y; d.moved = true; }   // 손을 올리면 다음 장(종이를 위로 밀어 올리듯)
+  }
   for (let i = 0; i < 2; i++) {
     const ctl = renderer.xr.getController(i);
+    ctl.addEventListener('selectstart', () => { drags[i] = { y: ctl.getWorldPosition(new THREE.Vector3()).y, moved: false }; });
+    ctl.addEventListener('selectend', () => { setTimeout(() => { drags[i] = null; }, 0); });
     ctl.addEventListener('select', ev => {
       if (!rt) return;
+      if (drags[i] && drags[i].moved) return;
       tmpM.identity().extractRotation(ctl.matrixWorld);
       const ray = new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld), new THREE.Vector3(0, 0, -1).applyMatrix4(tmpM));
       doSelect(ray, ev.data);
@@ -2455,6 +2472,21 @@
     ctl.addEventListener('squeeze', () => requestPage(state.cur - 1));
     ctl.add(new THREE.Line(rayGeo, new THREE.LineBasicMaterial({ color: LIN(0xe8e8e8), transparent: true, opacity: 0.6 })));
     scene.add(ctl);
+    // 손 표시: 관절마다 작은 구를 그린다 (손이 잡히면 자동으로 관절이 채워진다)
+    const hand = renderer.xr.getHand(i); scene.add(hand);
+    hand.userData.balls = null;
+  }
+  const jointGeo = new THREE.SphereGeometry(1, 10, 8), jointMat = new THREE.MeshBasicMaterial({ color: LIN(0xf2f2f2), transparent: true, opacity: 0.75, depthTest: false });
+  function updateHands() {
+    for (let i = 0; i < 2; i++) {
+      const hand = renderer.xr.getHand(i);
+      if (!hand.joints) continue;
+      Object.keys(hand.joints).forEach(k => {
+        const j = hand.joints[k];
+        if (!j.userData.ball) { const b = new THREE.Mesh(jointGeo, jointMat); b.renderOrder = 4500; b.scale.setScalar(k.indexOf('tip') >= 0 ? 0.008 : 0.006); j.add(b); j.userData.ball = b; }
+      });
+      ctlDrag(i);
+    }
   }
 
   /* 시선 처리 */
@@ -2491,7 +2523,7 @@
       ctlSim.visible = false; laser.visible = false; cursor.visible = false;
       let hv = null;
       for (let i = 0; i < 2 && !hv; i++) { const ctl = renderer.xr.getController(i); tmpM.identity().extractRotation(ctl.matrixWorld); const r = new THREE.Ray(tmpV.setFromMatrixPosition(ctl.matrixWorld).clone(), new THREE.Vector3(0, 0, -1).applyMatrix4(tmpM)); const lg = pickLang(r); if (lg) hv = lg.btn; }
-      hoverSide(hv);
+      hoverSide(hv); updateHands();
       const s = renderer.xr.getSession();
       let stickV = 0;
       if (s) s.inputSources.forEach(src => {
@@ -2703,8 +2735,8 @@
     if (!body.hidden) renderSide();
   });
 
-  /* VR 진입 */
-  const vrBtn = $('vrBtn'); let xrSession = null, xrOK = false;
+  /* VR·MR 진입 */
+  const vrBtn = $('vrBtn'), mrBtn = $('mrBtn'); let xrSession = null, xrOK = false, xrMode = null;
   async function checkXR() {
     if (!navigator.xr) { vrBtn.textContent = 'VR 미지원'; return; }
     try {
@@ -2714,20 +2746,32 @@
       vrBtn.textContent = 'VR 사용 불가';
       setStatus('이 창에서는 VR 진입이 막혀 있습니다. 단독 HTML 파일을 HTTPS 주소에서 열면 퀘스트에서 지금 만든 페이지를 바로 VR로 볼 수 있습니다.');
     }
+    try { if (await navigator.xr.isSessionSupported('immersive-ar')) { mrBtn.hidden = false; $('vrGoMR').hidden = false; $('vrGo').hidden = false; } } catch (err) { }
   }
-  vrBtn.addEventListener('click', () => enterVR());
-  $('vrGo').addEventListener('click', () => enterVR());
-  async function enterVR() {
+  vrBtn.addEventListener('click', () => enterXR('vr'));
+  mrBtn.addEventListener('click', () => enterXR('mr'));
+  $('vrGoVR').addEventListener('click', () => enterXR('vr'));
+  $('vrGoMR').addEventListener('click', () => enterXR('mr'));
+  function enterVR() { return enterXR('vr'); }
+  function xrUi() {
+    vrBtn.textContent = xrMode === 'vr' ? 'VR 나가기' : 'VR로 보기';
+    mrBtn.textContent = xrMode === 'mr' ? 'MR 나가기' : 'MR로 보기';
+    $('vrGo').hidden = !!xrSession;
+  }
+  async function enterXR(mode) {
     if (xrSession) { xrSession.end(); return; }
     try {
-      const sp = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });   // 클릭 직후 바로 요청 (사용자 동작 유효 시간 안에)
+      const sp = navigator.xr.requestSession(mode === 'mr' ? 'immersive-ar' : 'immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });   // 클릭 직후 바로 요청 (사용자 동작 유효 시간 안에)
       try { ensureAudio(); if (A && soundOn) A.resume().catch(() => { }); } catch (err) { }
       const s = await sp;
-      await renderer.xr.setSession(s); xrSession = s; vrBtn.textContent = 'VR 나가기'; $('vrGo').hidden = true;
+      xrMode = mode;
+      // MR: 배경을 투명하게 비워 실제 공간이 보이게 하고, 검은 페더는 끈다
+      renderer.setClearColor(0x000000, mode === 'mr' ? 0 : 1); feathers.forEach(f => { f.visible = mode !== 'mr'; });
+      await renderer.xr.setSession(s); xrSession = s; xrUi();
       camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0);
       if (state.mode !== 'preview') setMode('preview'); else startPage();
-      s.addEventListener('end', () => { xrSession = null; vrBtn.textContent = 'VR로 보기'; $('vrGo').hidden = false; resizePv(); });
-    } catch (err) { setStatus('VR을 시작하지 못했습니다. 이 창에서는 막혀 있을 수 있으니 단독 HTML 파일을 HTTPS 주소에서 열어 보세요.'); }
+      s.addEventListener('end', () => { xrSession = null; xrMode = null; renderer.setClearColor(0x000000, 1); feathers.forEach(f => { f.visible = true; }); xrUi(); resizePv(); });
+    } catch (err) { setStatus((mode === 'mr' ? 'MR' : 'VR') + '을 시작하지 못했습니다. 이 창에서는 막혀 있을 수 있으니 단독 HTML 파일을 HTTPS 주소에서 열어 보세요.'); }
   }
 
 
