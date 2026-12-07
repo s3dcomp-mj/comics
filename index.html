@@ -608,6 +608,7 @@
           <label class="plx" for="plxRange" title="고개를 돌릴 때 앞쪽 요소가 뒤쪽보다 더 많이 움직이는 정도. 0이면 끔">깊이 시차<input id="plxRange" type="range" min="0" max="4" step="0.1" value="2"><b id="plxVal">2.0</b></label>
           <div class="row">
             <button class="btn" id="muteBtn" type="button" aria-pressed="false">사운드 켜짐</button>
+            <button class="btn" id="gzBtn" type="button" aria-pressed="true" title="바라보는 컷만 또렷하게, 나머지는 반투명하게">시선 강조 켜짐</button>
             <button class="btn" id="immBtn" type="button">몰입 모드</button>
           </div>
         </div>
@@ -2085,7 +2086,7 @@
   function pickElement(ray) {
     let best = null;
     live.forEach(o => {
-      if (!o.g.visible || o.op < 0.3) return;
+      if (!o.g.visible || o.op < 0.3 * (o.gk === undefined ? 1 : o.gk)) return;
       o.g.getWorldPosition(tmpP);
       if (Math.abs(ray.direction.z) < 1e-6) return;
       const t = (tmpP.z - ray.origin.z) / ray.direction.z; if (t <= 0) return;
@@ -2157,7 +2158,43 @@
   }
   const easeOut = x => 1 - Math.pow(1 - x, 3);
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  /* 시선 강조: 바라보는 컷(이미지) 하나와 그 위의 말풍선·레이어만 또렷하게, 나머지는 반투명하게 */
+  const GZ_DIM = 0.28; let gzCut = null;
+  const gzOn = () => state.meta.gazeFocus !== false;
+  const gzRect = o => ({ pid: o.pid, x: o.e.x, y: o.e.y, w: o.e.w, h: elH(o.e) });
+  function updateGazeFocus(dt) {
+    if (!gzOn()) { gzCut = null; }
+    else {
+      camera.getWorldPosition(camPos); camera.getWorldDirection(camDir);
+      let best = null;
+      live.forEach(o => {
+        const e = o.e; if (e.type === 'balloon' || !isVisible(e)) return;
+        o.g.getWorldPosition(tmpP);
+        if (Math.abs(camDir.z) < 1e-6) return;
+        const t = (tmpP.z - camPos.z) / camDir.z; if (t <= 0) return;
+        const px = camPos.x + camDir.x * t, py = camPos.y + camDir.y * t, s = o.g.scale.x, w = e.w * s, h = elH(e) * s;
+        if (Math.abs(px - tmpP.x) > w / 2 || Math.abs(py - tmpP.y) > h / 2) return;
+        const area = e.w * elH(e);
+        if (area > PAGE_W * PAGE_H * 0.8) return;   // 페이지 전체를 덮는 배경은 컷으로 치지 않는다
+        if (!best || area < best.area) best = { o, area };
+      });
+      if (best) gzCut = gzRect(best.o);   // 컷 사이 빈 곳을 볼 때는 직전 컷을 유지
+      else if (gzCut && !loaded[gzCut.pid]) gzCut = null;
+    }
+    const c = gzCut, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7);
+    live.forEach(o => {
+      let on = 1;
+      if (c) {
+        const e = o.e, h = elH(e);
+        const inside = o.pid === c.pid && Math.abs(e.x - c.x) <= c.w / 2 + 0.03 && Math.abs(e.y - c.y) <= c.h / 2 + 0.03;
+        const covers = o.pid === c.pid && e.w >= c.w && h >= c.h && Math.abs(e.x - c.x) <= (e.w - c.w) / 2 + 0.01 && Math.abs(e.y - c.y) <= (h - c.h) / 2 + 0.01;
+        on = inside || covers ? 1 : GZ_DIM;
+      }
+      o.gk = o.gk === undefined ? on : o.gk + (on - o.gk) * k;
+    });
+  }
   function animatePage(now, gFade, dt) {
+    updateGazeFocus(dt);
     rt.focusK += ((rt.focus ? 1 : 0) - rt.focusK) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 8));
     const fid = rt.focus || rt.lastFocus, fk = rt.focusK;
     // 깊이 시차: 고개 방향(과 머리 위치)에 따라 요소를 깊이에 비례해 민다. 페이지 면(깊이 0)은 고정, 앞쪽은 더 많이, 뒤쪽은 덜 움직인다.
@@ -2179,7 +2216,7 @@
         if (e.id === fid) { const L = loaded[o.pid], cy = L ? -(pageTopY(L.idx) + pageGroup.position.y) : 0; x = e.x * (1 - 0.6 * fk); y = cy + (e.y + dy - cy) * (1 - 0.6 * fk); z = -e.depth + 0.75 * fk; sc *= 1 + 0.25 * fk; }
         else op *= 1 - 0.78 * fk;
       }
-      op *= gFade; o.op = op;
+      op *= gFade * (o.gk === undefined ? 1 : o.gk); o.op = op;
       o.mats.forEach(m => { m.opacity = op; if (o.holder) m.transparent = !!m.userData.t0 || op < 0.999; });
       if (o.relief) { o.relief.scale.z = Math.max(0.0001, e.dStrength); o.relief.position.z = -e.dZero * e.dStrength; }
       if (o.holder) { updateMask(o, e, op, live.indexOf(o) + 1); o.holder.scale.setScalar(e.w); o.holder.rotation.set(e.rot.x * R3, (e.rot.y + (reduceMotion ? 0 : e.spin * Math.max(0, el))) * R3, e.rot.z * R3); if (o.mixer && e.anim) o.mixer.update(dt);
@@ -2272,7 +2309,7 @@
     state.mode = m;
     document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
     $('editView').hidden = m !== 'edit'; $('previewView').hidden = m !== 'preview';
-    if (m === 'preview') { resizePv(); ensureAudio(); if (A && soundOn) A.resume(); trans = null; startPage(); showHint(); }
+    if (m === 'preview') { gzUi(); resizePv(); ensureAudio(); if (A && soundOn) A.resume(); trans = null; startPage(); showHint(); }
     else { trans = null; clearPage(); renderStage(); }
   }
   document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -2324,6 +2361,8 @@
     if (ev.button === 2) requestPage(state.cur - 1);
     else { raycaster.setFromCamera(centerNdc, camera); doSelect(raycaster.ray.clone(), null); }
   });
+  function gzUi() { const on = gzOn(); $('gzBtn').setAttribute('aria-pressed', String(on)); $('gzBtn').textContent = on ? '시선 강조 켜짐' : '시선 강조 꺼짐'; }
+  $('gzBtn').addEventListener('click', () => { state.meta.gazeFocus = !gzOn(); gzUi(); toast(gzOn() ? '바라보는 컷만 또렷하게 보입니다' : '모든 컷을 똑같이 보여 줍니다'); });
   $('immBtn').addEventListener('click', async () => {
     if (xrOK) { enterVR(); return; }   // 헤드셋에서는 2D 전체화면 대신 WebXR 몰입(시야 전체 + 헤드트래킹)
     const fail = () => setStatus('이 창에서는 몰입 모드가 막혀 있습니다. 드래그로 둘러보거나 단독 HTML 파일로 열어 보세요.');
