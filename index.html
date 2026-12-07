@@ -669,7 +669,7 @@
 
   <footer class="statusbar">
     <span class="status" id="status" role="status">준비됨 · 요소를 선택해 편집하세요</span>
-    <span class="meta">기준면까지 거리 2.6 m · 가이드 각도는 기준면 기준</span>
+    <span class="meta">기준면까지 거리 3.6 m · 가이드 각도는 기준면 기준</span>
   </footer>
 </div>
 
@@ -698,7 +698,7 @@
 (function () {
   'use strict';
   /* ================= 상수 ================= */
-  const PAGE_W = 3.2, PAGE_H = 2.0, DIST = 2.6, DMIN = -1.2, DMAX = 1.2;
+  const PAGE_W = 3.2, PAGE_H = 2.0, DIST = 3.6, DMIN = -1.2, DMAX = 1.2;
   const EW = 1024, EH = 768, MAXS = 16, PXM = 520;
   const BODY = "'Noto Sans KR', sans-serif", MONO = "'JetBrains Mono', monospace";
   const INK = '#0d0f17', LAMP = '#f2b33d';
@@ -2048,7 +2048,7 @@
   const pageElOf = (pid, now) => { const L = loaded[pid]; return L && L.start !== null ? ((now || performance.now()) - L.start) / 1000 : -1; };
   function updateScroll(now, dt) {
     scrollT = clamp(scrollT, 0, maxScroll());
-    scroll += (scrollT - scroll) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 10));
+    scroll += (scrollT - scroll) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 13));
     if (Math.abs(scrollT - scroll) < 0.0005) scroll = scrollT;
     pageGroup.position.y = scroll;
     Object.keys(loaded).forEach(pid => { const L = loaded[pid]; if (L.start === null && Math.abs(pageTopY(L.idx) + scroll) < STEP * 0.85) L.start = now; });
@@ -2062,6 +2062,12 @@
 
   const FADE_OUT = 0.22, FADE_IN = 0.4;
   let trans = null;
+  // 휠·스틱 한 번에 한 페이지씩 빠르게 넘긴다 (페이지 단위 스냅)
+  const wheelSnap = { acc: 0, lastEv: 0, lastStep: 0 };
+  function stepPage(dir) {
+    const cur = clamp(Math.round(scrollT / STEP), 0, state.pages.length - 1);
+    scrollT = clamp(cur + dir, 0, state.pages.length - 1) * STEP;
+  }
   function requestPage(i) {
     i = clamp(i, 0, state.pages.length - 1);
     if (state.mode !== 'preview' && !renderer.xr.isPresenting) { gotoPage(i); return; }
@@ -2103,7 +2109,7 @@
   function pickElement(ray) {
     let best = null;
     live.forEach(o => {
-      if (!o.g.visible || o.op < 0.3 * (o.gk === undefined ? 1 : o.gk)) return;
+      if (!o.g.visible || o.pid !== curPage().id || o.op < 0.3 * (o.gk === undefined ? 1 : o.gk)) return;
       o.g.getWorldPosition(tmpP);
       if (Math.abs(ray.direction.z) < 1e-6) return;
       const t = (tmpP.z - ray.origin.z) / ray.direction.z; if (t <= 0) return;
@@ -2176,7 +2182,7 @@
   const easeOut = x => 1 - Math.pow(1 - x, 3);
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   /* 시선 강조: 바라보는 컷(이미지) 하나와 그 위의 말풍선·레이어만 또렷하게, 나머지는 반투명하게 */
-  const GZ_DIM = 0.28; let gzCut = null;
+  const GZ_DIM = 0.28, PAGE_DIM = 0.3; let gzCut = null;
   const gzOn = () => state.meta.gazeFocus !== false;
   const gzRect = o => ({ pid: o.pid, x: o.e.x, y: o.e.y, w: o.e.w, h: elH(o.e) });
   function updateGazeFocus(dt) {
@@ -2185,7 +2191,7 @@
       camera.getWorldPosition(camPos); camera.getWorldDirection(camDir);
       let best = null;
       live.forEach(o => {
-        const e = o.e; if (e.type === 'balloon' || !isVisible(e)) return;
+        const e = o.e; if (e.type === 'balloon' || !isVisible(e) || o.pid !== curPage().id) return;
         o.g.getWorldPosition(tmpP);
         if (Math.abs(camDir.z) < 1e-6) return;
         const t = (tmpP.z - camPos.z) / camDir.z; if (t <= 0) return;
@@ -2196,10 +2202,12 @@
         if (!best || area < best.area) best = { o, area };
       });
       if (best) gzCut = gzRect(best.o);   // 컷 사이 빈 곳을 볼 때는 직전 컷을 유지
-      else if (gzCut && !loaded[gzCut.pid]) gzCut = null;
+      else if (gzCut && gzCut.pid !== curPage().id) gzCut = null;
     }
-    const c = gzCut, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7);
+    const c = gzCut, k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7), cpid = curPage().id;
+    Object.keys(loaded).forEach(pid => { const L = loaded[pid]; L.frame.material.opacity = pid === cpid ? 0.9 : 0.3; });
     live.forEach(o => {
+      if (o.pid !== cpid) { o.gk = o.gk === undefined ? PAGE_DIM : o.gk + (PAGE_DIM - o.gk) * k; return; }   // 위아래 앞·뒤 페이지는 반투명
       let on = 1;
       if (c) {
         const e = o.e, h = elH(e);
@@ -2218,7 +2226,8 @@
     camera.getWorldDirection(plxDir); camera.getWorldPosition(plxPos);
     const plxX = state.parallax * (plxDir.x + plxPos.x * 0.5), plxY = state.parallax * (plxDir.y + plxPos.y * 0.5);
     live.forEach(o => {
-      const e = o.e, el = pageElOf(o.pid, now);
+      const e = o.e, L0 = loaded[o.pid];
+      const el = L0 && L0.start === null && o.pid !== curPage().id ? 999 : pageElOf(o.pid, now);   // 아직 시작 안 한 앞·뒤 페이지는 완성된 모습을 흐리게 미리 보여 준다
       if (!isVisible(e)) { o.op = 0; o.g.visible = false; return; }
       const shown = rt.shownAt[e.id];
       const start = Math.max(e.appear.at, shown !== undefined ? shown : -1e9);
@@ -2369,7 +2378,10 @@
   pvBox.addEventListener('wheel', ev => {   // 휠: 웹툰처럼 아래로 내려 보기
     ev.preventDefault();
     const d = ev.deltaMode === 1 ? ev.deltaY * 33 : ev.deltaMode === 2 ? ev.deltaY * 600 : ev.deltaY;
-    scrollT = clamp(scrollT + d * 0.0035, 0, maxScroll());
+    const now = performance.now();
+    if (now - wheelSnap.lastEv > 220) wheelSnap.acc = 0;
+    wheelSnap.lastEv = now; wheelSnap.acc += d;
+    if (Math.abs(wheelSnap.acc) >= 40 && now - wheelSnap.lastStep > 320) { stepPage(Math.sign(wheelSnap.acc)); wheelSnap.acc = 0; wheelSnap.lastStep = now; }
   }, { passive: false });
   document.addEventListener('mousemove', ev => { if (!locked()) return; tYaw -= ev.movementX * 0.0022; tPitch = clamp(tPitch - ev.movementY * 0.0022, -1.2, 1.2); });
   document.addEventListener('mousedown', ev => {
@@ -2458,11 +2470,13 @@
       for (let i = 0; i < 2 && !hv; i++) { const ctl = renderer.xr.getController(i); tmpM.identity().extractRotation(ctl.matrixWorld); const r = new THREE.Ray(tmpV.setFromMatrixPosition(ctl.matrixWorld).clone(), new THREE.Vector3(0, 0, -1).applyMatrix4(tmpM)); const lg = pickLang(r); if (lg) hv = lg.btn; }
       hoverSide(hv);
       const s = renderer.xr.getSession();
+      let stickV = 0;
       if (s) s.inputSources.forEach(src => {
         const ax = src.gamepad && src.gamepad.axes; if (!ax || ax.length < 4) return;
-        const v = ax[3];
-        if (Math.abs(v) > 0.15) scrollT = clamp(scrollT + v * dt * 3, 0, maxScroll());   // 스틱 위아래: 스크롤
+        if (Math.abs(ax[3]) > Math.abs(stickV)) stickV = ax[3];
       });
+      if (!stickLock && Math.abs(stickV) > 0.6) { stepPage(Math.sign(stickV)); stickLock = true; }   // 스틱 위아래 한 번: 한 페이지
+      else if (stickLock && Math.abs(stickV) < 0.3) stickLock = false;
       processGaze(now);
       renderer.render(scene, camera);
     } else {
@@ -2896,7 +2910,7 @@
     };
     return 'You are the assistant built into "VR Comics Editor", a tool that lays out webtoon panels, balloons, sounds and 3D models on pages viewed in a VR/XR headset. ' +
       'Carry out the user\'s request by calling the tools; they change the editor immediately. Rules:\n' +
-      '- Coordinates are meters on a page plane 2.6 m in front of the viewer. Page is 3.2 wide × 2.0 high, origin at the center, x to the right, y UP. x/y are element centers, w is width, h is derived.\n' +
+      '- Coordinates are meters on a page plane 3.6 m in front of the viewer. Page is 3.2 wide × 2.0 high, origin at the center, x to the right, y UP. x/y are element centers, w is width, h is derived.\n' +
       '- depth: 0 = on the page plane, NEGATIVE = toward the viewer (pops out), positive = behind. Balloons usually sit at -0.2 to -0.5 in front of the panel they belong to. Keep depth within -1 to 1.\n' +
       '- Comfortable reading zone is about |x| ≤ 0.95 and |y| ≤ 0.7. XR-glasses view is about |x| ≤ 1.6, |y| ≤ 0.9.\n' +
       '- Balloon text exists per language (ko, en, ja). When translating, write natural comic dialogue, keep it short, and fill only the languages asked for.\n' +
