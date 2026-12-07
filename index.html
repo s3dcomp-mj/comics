@@ -1958,8 +1958,11 @@
   const langBtns = Object.keys(LANGS).map((L, i) => Object.assign(sideBtn(L, -i * (LB + LB_GAP)), { L }));
   const sndBtn = sideBtn('sound', -3 * (LB + LB_GAP) - 0.05);
   const handBtn = sideBtn('hand', -4 * (LB + LB_GAP) - 0.05);
-  const exitBtn = sideBtn('exit', -5 * (LB + LB_GAP) - 0.1);
-  const sideBtns = langBtns.concat([sndBtn, handBtn, exitBtn]);
+  const sideHBtn = sideBtn('side', -5 * (LB + LB_GAP) - 0.05);
+  const exitBtn = sideBtn('exit', -6 * (LB + LB_GAP) - 0.1);
+  const sideBtns = langBtns.concat([sndBtn, handBtn, sideHBtn, exitBtn]);
+  // 핸드 트래킹은 한쪽 손만 (기본 오른손). 다른 손은 그리지도, 입력으로 쓰지도 않는다
+  const useHand = () => state.meta.handUse === 'left' ? 'left' : 'right';
   const HAND_STYLES = ['wire', 'line', 'mesh', 'dots', 'none'], HAND_NAMES = { wire: '와이어', line: '선', mesh: '메시', dots: '점', none: '숨김' };
   const handStyle = () => HAND_STYLES.indexOf(state.meta.handStyle) >= 0 ? state.meta.handStyle : 'wire';
   function drawSideBtn(b) {
@@ -1968,7 +1971,11 @@
     c.fillStyle = on ? '#f2f2f2' : b.hov ? '#2a2a2a' : 'rgba(14,14,14,.86)'; c.fill();
     c.lineWidth = 4; c.strokeStyle = on ? '#f2f2f2' : b.hov ? '#8a8a8a' : '#3a3a3a'; c.stroke();
     c.fillStyle = on ? '#0b0b0b' : '#ededed'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    if (b.key === 'hand') {
+    if (b.key === 'side') {
+      let u = 'right'; try { u = useHand(); } catch (err) { }
+      c.font = "700 46px 'Pretendard', 'Noto Sans KR', sans-serif"; c.fillText(u === 'left' ? 'L' : 'R', 64, 58);
+      c.font = "600 18px 'Pretendard', 'Noto Sans KR', sans-serif"; c.fillText(u === 'left' ? '왼손' : '오른손', 64, 106);
+    } else if (b.key === 'hand') {
       let hs = 'line'; try { hs = handStyle(); } catch (err) { }
       c.strokeStyle = '#ededed'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round';
       // 손 아이콘: 손바닥과 손가락 네 개 + 엄지
@@ -1999,7 +2006,7 @@
     const t = (langBar.position.z - ray.origin.z) / ray.direction.z; if (t <= 0) return null;
     const px = ray.origin.x + ray.direction.x * t, py = ray.origin.y + ray.direction.y * t;
     const b = sideBtns.find(x => x.mesh.visible && Math.abs(px - langBar.position.x) <= LB / 2 + 0.01 && Math.abs(py - (langBar.position.y + x.mesh.position.y)) <= LB / 2 + 0.01);
-    return b ? { lang: b.L || null, exit: b.key === 'exit', sound: b.key === 'sound', hand: b.key === 'hand', btn: b, p: new THREE.Vector3(px, py, langBar.position.z) } : null;
+    return b ? { lang: b.L || null, exit: b.key === 'exit', sound: b.key === 'sound', hand: b.key === 'hand', side: b.key === 'side', btn: b, p: new THREE.Vector3(px, py, langBar.position.z) } : null;
   }
   function hoverSide(b) { sideBtns.forEach(x => { const h = x === b; if (x.hov !== h) { x.hov = h; drawSideBtn(x); } }); }
   function exitImmersive() {
@@ -2199,7 +2206,7 @@
   function rayOnPage(ray) { ray = locRay(ray); const p = ray.intersectPlane(pagePlane, tmpV); return !!p && Math.abs(p.x) <= PAGE_W / 2 + 0.1 && Math.abs(p.y - curPageY()) <= PAGE_H / 2 + 0.1; }
   function doSelect(ray, inputSource) {
     const lg = pickLang(ray);
-    if (lg) { if (lg.exit) exitImmersive(); else if (lg.sound) $('muteBtn').click(); else if (lg.hand) { state.meta.handStyle = HAND_STYLES[(HAND_STYLES.indexOf(handStyle()) + 1) % HAND_STYLES.length]; drawSideBtn(handBtn); } else if (lg.lang && lg.lang !== lang) setLang(lg.lang); return; }
+    if (lg) { if (lg.exit) exitImmersive(); else if (lg.side) { state.meta.handUse = useHand() === 'right' ? 'left' : 'right'; drawSideBtn(sideHBtn); } else if (lg.sound) $('muteBtn').click(); else if (lg.hand) { state.meta.handStyle = HAND_STYLES[(HAND_STYLES.indexOf(handStyle()) + 1) % HAND_STYLES.length]; drawSideBtn(handBtn); } else if (lg.lang && lg.lang !== lang) setLang(lg.lang); return; }
     const h = pickElement(ray);
     const its = h ? activeIx(h.o.e, 'select') : [];
     if (its.length) { its.forEach(it => runAction(it, h.o.e, inputSource)); return; }
@@ -2515,10 +2522,11 @@
   }
   for (let i = 0; i < 2; i++) {
     const ctl = renderer.xr.getController(i);
-    ctl.addEventListener('selectstart', () => { drags[i] = { y: ctl.getWorldPosition(new THREE.Vector3()).y, moved: false }; });
+    const offHand = () => { const sc = ctlSrc[i]; return !!(sc && sc.hand && sc.handedness && sc.handedness !== useHand()); };
+    ctl.addEventListener('selectstart', () => { if (offHand()) return; drags[i] = { y: ctl.getWorldPosition(new THREE.Vector3()).y, moved: false }; });
     ctl.addEventListener('selectend', () => { setTimeout(() => { drags[i] = null; }, 0); });
     ctl.addEventListener('select', ev => {
-      if (!rt) return;
+      if (!rt || offHand()) return;
       if (drags[i] && drags[i].moved) return;
       tmpM.identity().extractRotation(ctl.matrixWorld);
       const ray = new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld), new THREE.Vector3(0, 0, -1).applyMatrix4(tmpM));
@@ -2553,11 +2561,15 @@
   const jointGeo = new THREE.SphereGeometry(1, 10, 8), jointMat = new THREE.MeshBasicMaterial({ color: LIN(0xf2f2f2), transparent: true, opacity: 0.75, depthTest: false });
   // 메시 손: 'mesh'를 고르면 WebXR 입력 프로필의 generic-hand 모델을 그때 불러온다
   const HAND_PATH = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/';
-  const handWireMat = new THREE.MeshBasicMaterial({ color: LIN(0x5ab8ff), wireframe: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
-  const handFillMat = new THREE.MeshBasicMaterial({ color: LIN(0x1a4f8f), transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false });
+  const handWireMat = new THREE.MeshBasicMaterial({ color: LIN(0x4a9fe0), wireframe: true, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
+  const handFillMat = new THREE.MeshBasicMaterial({ color: LIN(0x1a4f8f), transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false });
   const handMat = new THREE.MeshStandardMaterial({ color: LIN(0xeeeeee), roughness: 0.55, metalness: 0, transparent: true, opacity: 0.85 });
   const handMeshes = [null, null], handLoad = [0, 0], handSide = ['left', 'right'];
-  for (let i = 0; i < 2; i++) renderer.xr.getHand(i).addEventListener('connected', ev => { if (ev.data && ev.data.handedness) handSide[i] = ev.data.handedness; });
+  const handKnown = [false, false];
+  for (let i = 0; i < 2; i++) {
+    renderer.xr.getHand(i).addEventListener('connected', ev => { if (ev.data && ev.data.hand && ev.data.handedness) { handSide[i] = ev.data.handedness; handKnown[i] = true; } });
+    renderer.xr.getHand(i).addEventListener('disconnected', () => { handKnown[i] = false; });
+  }
   function ensureHandMesh(i, hand) {
     if (handMeshes[i] || handLoad[i]) return;
     handLoad[i] = 1;
@@ -2569,7 +2581,12 @@
       obj.traverse(m => { if (m.isMesh) { m.material = handMat; m.frustumCulled = false; m.renderOrder = 4400; if (m.isSkinnedMesh) wires.push(m); } });
       const wireParts = [];
       wires.forEach(m => {
-        const w = new THREE.SkinnedMesh(m.geometry, handWireMat); w.bind(m.skeleton, m.bindMatrix); w.frustumCulled = false; w.renderOrder = 4402;
+        // 와이어를 성기게: 삼각형 3개 중 1개만 선으로 그린다 (같은 정점·뼈 가중치를 공유)
+        const src = m.geometry, idx = src.index ? src.index.array : null, keep = [];
+        if (idx) for (let t = 0; t < idx.length; t += 9) keep.push(idx[t], idx[t + 1], idx[t + 2]);
+        const sparse = new THREE.BufferGeometry(); Object.keys(src.attributes).forEach(k => sparse.setAttribute(k, src.attributes[k]));
+        if (keep.length) sparse.setIndex(keep);
+        const w = new THREE.SkinnedMesh(keep.length ? sparse : src, handWireMat); w.bind(m.skeleton, m.bindMatrix); w.frustumCulled = false; w.renderOrder = 4402;
         const f = new THREE.SkinnedMesh(m.geometry, handFillMat); f.bind(m.skeleton, m.bindMatrix); f.frustumCulled = false; f.renderOrder = 4401;
         [w, f].forEach(x => { x.position.copy(m.position); x.quaternion.copy(m.quaternion); x.scale.copy(m.scale); });
         m.parent.add(f, w); wireParts.push({ base: m, w, f });
@@ -2580,7 +2597,7 @@
   }
   // 검지로 가리키는 자세(검지만 펴고 나머지는 접음)로 손을 올리면 다음 장, 내리면 이전 장
   // 되돌아오는 동작 무시: 한 번 넘기면 그 방향으로 '잠금'. 반대 방향 움직임(손을 제자리로 돌리는 동작)은 무시하고,
-  // 손이 잠깐(0.35초) 멈추거나 자세를 풀면 잠금이 풀린다.
+  // 손이 잠깐(0.8초) 멈추거나 자세를 풀면 잠금이 풀린다.
   const points = [{ y0: null, cool: 0, lock: 0, ly: 0, lt: 0, still: 0 }, { y0: null, cool: 0, lock: 0, ly: 0, lt: 0, still: 0 }];
   function jw(hand, n, v) { const j = hand.joints[n]; if (!j || !j.visible) return null; return j.getWorldPosition(v || new THREE.Vector3()); }
   function handPoint(i, hand, now) {
@@ -2593,7 +2610,7 @@
     if (P.y0 === null) { P.y0 = y; P.ly = y; P.lt = now; P.still = now; return; }
     const sp = Math.abs(y - P.ly) / Math.max(0.001, (now - P.lt) / 1000); P.ly = y; P.lt = now;
     if (sp > 0.08) P.still = now;
-    if (P.lock && now - P.still > 350) { P.lock = 0; P.y0 = y; }                 // 멈췄다: 잠금 해제
+    if (P.lock && now - P.still > 800) { P.lock = 0; P.y0 = y; }                 // 0.8초 멈췄다: 잠금 해제
     if (P.lock && (y - P.y0) * P.lock < 0) { P.y0 = y; return; }                 // 반대 방향(복귀)은 무시, 기준점만 따라간다
     if (now < P.cool) return;
     const dy = y - P.y0;
@@ -2604,6 +2621,10 @@
     for (let i = 0; i < 2; i++) {
       const hand = renderer.xr.getHand(i);
       if (!hand.joints) continue;
+      const wj = hand.joints['wrist'];
+      const mine = handKnown[i] && handSide[i] === useHand();
+      hand.visible = mine && !!(wj && wj.visible);   // 다른 손·추적이 끊긴 손은 숨긴다 (찌그러진 손이 떠 있지 않게)
+      if (!hand.visible) { points[i].y0 = null; points[i].lock = 0; continue; }
       handPoint(i, hand, now);
       // 손 모양: 선 / 메시 / 점 / 숨김
       const meshy = hs === 'mesh' || hs === 'wire';
