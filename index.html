@@ -577,11 +577,107 @@
   #pvMoreBtn[aria-expanded="true"] { background: var(--bg3); color: #fff; }
   @media (max-width: 1240px) { .rp { width: 280px; } .ftb .vseg button { padding: 0 7px; } }
   @media (max-width: 900px) { .rail { flex-direction: row; width: auto; margin: 0; overflow-x: auto; } .rail .grow { display: none; } .ftb { top: 8px; } }
+  /* ===== 구조 트리 · 필름 스트립 · 에셋 관리자 ===== */
+  .lp[data-rail="tree"] .grp:not([data-grp="tree"]), .lp[data-rail="am"] .grp:not([data-grp="am"]) { display: none; }
+  .crumb .crs { color: var(--muted) !important; font-weight: 500 !important; font-size: 14px; }
+  .grp[data-grp="tree"] .grp-h .btn.small, .am-tools .btn.small { height: 24px; padding: 0 8px; font-size: 11px; }
+  .tr-tpl { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); padding: 0 2px 6px; }
+  .tr-tpl select { height: 26px; font-size: 11.5px; flex: 1; }
+  .tree { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; min-width: 0; }
+  .grp[data-grp="tree"], .grp[data-grp="am"] { min-width: 0; }
+  .strip .pc.add { width: 70px; height: 100px; margin-top: 24px; flex: none; }
+  .tree .tr { display: flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 4px 0 calc(var(--lv, 0) * 14px + 2px); border-radius: 6px; cursor: pointer; font-size: 12px; color: var(--text); user-select: none; }
+  .tree .tr:hover { background: var(--bg2); }
+  .tree .tr.cur { background: var(--bg3); }
+  .tree .tr.sel { background: #2e2e2e; box-shadow: inset 0 0 0 1px #555; }
+  .tree .tr.drop { box-shadow: inset 0 0 0 1px var(--amber); }
+  .tree .cv { width: 14px; flex: none; text-align: center; color: var(--muted); font-size: 10px; }
+  .tree .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree .sc .nm { font-weight: 700; }
+  .tree .pg .no { font: 600 10px var(--mono); color: var(--muted); margin-right: 6px; }
+  .tree .ct .nm { color: #ddd; }
+  .tree small { flex: none; color: var(--muted); font: 500 10px var(--mono); }
+  .tree .k { flex: none; width: 30px; font: 500 9px var(--mono); color: var(--muted); }
+  .tree .ac { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 5px; color: var(--muted); opacity: .3; }
+  .tree .ac.on { opacity: 1; color: var(--amber); }
+  .tree .tr:hover .ac { opacity: .85; } .tree .ac:hover { background: var(--bg3); color: #fff; }
+  .tree .ac svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .tree .mo { flex: none; width: 20px; height: 18px; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; opacity: 0; font-size: 13px; line-height: 1; }
+  .tree .tr:hover .mo, .tree .tr.cur .mo { opacity: 1; } .tree .mo:hover { background: var(--bg3); color: #fff; }
+  .tree .eh .nm, .tree .eh .k { opacity: .4; }
+  .tree .ren { flex: 1; height: 22px; font-size: 12px; padding: 0 6px; }
+  .tree .ix { flex: none; min-width: 14px; padding: 0 3px; border-radius: 7px; background: var(--amber); color: var(--amber-ink); font: 500 9.5px/14px var(--mono); text-align: center; }
+  .tree .empty { padding: 4px 8px 6px calc(var(--lv, 0) * 14px + 18px); color: var(--muted); font-size: 11px; }
+  .tr-foot { display: flex; gap: 6px; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--line); margin-top: 6px; }
+  .tr-foot .btn.small { height: 24px; font-size: 11px; }
+  .pmenu2 { position: fixed; z-index: 9000; min-width: 170px; max-height: 320px; overflow: auto; padding: 4px; background: #161616; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 12px 36px rgba(0,0,0,.6); }
+  .pmenu2 button { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 12px var(--body); text-align: left; cursor: pointer; white-space: nowrap; }
+  .pmenu2 button:hover { background: var(--bg3); color: #fff; }
+  .pmenu2 button.danger { color: var(--danger); }
+  .pmenu2 .mh { padding: 6px 10px 2px; font-size: 10.5px; color: var(--muted); }
+  .pmenu2 hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+  /* 필름 스트립 */
+  .strip { align-items: flex-start; }
+  .strip .sg { flex: none; display: flex; flex-direction: column; gap: 4px; padding-left: 8px; border-left: 3px solid #6b6b6b; }
+  .strip .sg.cur { border-left-color: var(--amber); }
+  .strip .sg-h { display: flex; align-items: center; gap: 6px; height: 20px; font: 600 11.5px var(--body); color: var(--text); cursor: pointer; white-space: nowrap; }
+  .strip .sg-h small { font: 500 10px var(--mono); color: var(--muted); }
+  .strip .sg-b { display: flex; gap: 8px; }
+  .strip .pc { width: 132px; position: relative; }
+  .strip .pc .mini { height: 76px; }
+  .strip .pc.msel { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
+  .strip .pc.dragging { opacity: .4; }
+  .strip .pc.dropL::before { content: ""; position: absolute; left: -6px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--amber); }
+  .strip .sg-end { width: 24px; align-self: stretch; border-radius: 6px; }
+  .strip .sg-end.dropL { background: rgba(240,181,65,.25); }
+  .strip .fold { width: 54px; height: 100px; display: grid; place-items: center; border: 1px dashed var(--line2); border-radius: 8px; color: var(--muted); font: 11px var(--body); cursor: pointer; }
+  .strip-bar { display: flex; align-items: center; gap: 8px; padding: 0 0 8px; font-size: 12px; }
+  .strip-bar b { color: var(--amber); }
+  .strip-bar select { height: 26px; width: auto; font-size: 11.5px; }
+  /* 에셋 관리자 */
+  .am-scope { display: flex; gap: 2px; padding: 3px; background: var(--bg0); border: 1px solid var(--line); border-radius: 999px; margin: 6px 0 8px; }
+  .am-scope button { flex: 1; height: 26px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 500 12px var(--body); cursor: pointer; }
+  .am-scope button[aria-selected="true"] { background: var(--bg3); color: #fff; box-shadow: inset 0 0 0 1px var(--line2); }
+  .am-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .am-chips button { height: 22px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 999px; background: none; color: var(--muted); font: 11px var(--body); cursor: pointer; }
+  .am-chips button[aria-pressed="true"] { background: #f2f2f2; color: #0b0b0b; border-color: transparent; }
+  .am-tools { display: flex; align-items: center; gap: 4px; margin: 8px 0 6px; font-size: 11.5px; }
+  .am-tools .chk { font-size: 11.5px; }
+  .am-list { display: grid; gap: 4px; }
+  .am-f { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px; border-radius: 6px; font: 600 12px var(--body); cursor: pointer; color: var(--text); }
+  .am-f:hover { background: var(--bg2); }
+  .am-f small { color: var(--muted); font: 500 10px var(--mono); }
+  .am-f .cv { width: 12px; color: var(--muted); font-size: 10px; }
+  .am-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; padding: 2px 0 8px; }
+  .am-g.ls { grid-template-columns: 1fr; gap: 2px; }
+  .am-t { display: grid; gap: 3px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); color: var(--text); font: 11px var(--body); text-align: left; cursor: pointer; min-width: 0; }
+  .am-t:hover { border-color: var(--line2); }
+  .am-t.sel { border-color: #fff; }
+  .am-t .th { height: 58px; border-radius: 5px; background-color: #0d0d0d; background-repeat: no-repeat; background-position: center; display: grid; place-items: center; color: var(--muted); font-size: 18px; }
+  .am-t .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .am-t .mt { color: var(--muted); font: 500 9.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .am-t .mt .w { color: var(--amber); }
+  .am-g.ls .am-t { grid-template-columns: 40px minmax(0,1fr); align-items: center; column-gap: 8px; }
+  .am-g.ls .am-t .th { height: 28px; grid-row: span 2; font-size: 12px; }
+  .am-det { position: sticky; bottom: 0; margin-top: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: #121212; display: grid; gap: 7px; font-size: 11.5px; }
+  .am-det h4 { margin: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .am-det .mt { color: var(--muted); font: 500 10.5px var(--mono); }
+  .am-det .w { color: var(--amber); }
+  .am-det .use { display: flex; flex-wrap: wrap; gap: 4px; }
+  .am-det .use button { height: 22px; padding: 0 7px; border: 1px solid var(--line2); border-radius: 6px; background: none; color: var(--text); font: 500 10.5px var(--mono); cursor: pointer; }
+  .am-det .use button:hover { background: var(--bg3); }
+  .am-det .row { flex-wrap: wrap; gap: 4px; }
+  .am-det select, .am-det input[type=text] { height: 26px; font-size: 11.5px; }
+  .tree .tr { padding-left: calc(var(--lv, 0) * 11px + 2px); }
+  .tree .ac:not(.on) { display: none; } .tree .tr:hover .ac { display: grid; }
+  .tree .mo { display: none; opacity: 1; } .tree .tr:hover .mo, .tree .tr.cur .mo { display: block; }
+  .tree .k { width: 26px; white-space: nowrap; }
+  .lp { width: 272px; }
 </style>
 <div class="app">
   <header class="topbar">
     <nav class="crumb" id="crumb" aria-label="현재 위치" title="작품 제목과 화수는 페이지 속성(요소 선택 해제)에서 바꿉니다">
-      <b id="crTitle">비 오는 골목</b><span class="ep" id="crEp">EP.01</span><i aria-hidden="true">›</i><span id="crPage">페이지</span>
+      <b id="crTitle">비 오는 골목</b><span class="ep" id="crEp">EP.01</span><i aria-hidden="true">›</i><span id="crScene" class="crs"></span><i aria-hidden="true" id="crSceneSep">›</i><span id="crPage">페이지</span>
     </nav>
     <div class="tb-group">
       <div class="row" style="gap:2px;flex-wrap:nowrap">
@@ -614,16 +710,13 @@
 
   <main class="work" id="work">
     <nav class="rail" id="rail" aria-label="왼쪽 패널 선택">
-      <button type="button" data-rail="pages" aria-pressed="true" title="페이지"><svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"/></svg><span>페이지</span></button>
-      <button type="button" data-rail="layers" aria-pressed="false" title="레이어"><svg viewBox="0 0 16 16"><path d="M8 2.5l5.5 3L8 8.5 2.5 5.5z"/><path d="M2.5 8.3L8 11.3l5.5-3"/><path d="M2.5 11L8 14l5.5-3"/></svg><span>레이어</span></button>
-      <button type="button" data-rail="assets" aria-pressed="false" title="이미지 · 영상 소스"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M3 12l3.5-3.5 2.5 2.5 1.5-1.5L13 12"/></svg><span>소스</span></button>
+      <button type="button" data-rail="tree" aria-pressed="true" title="구조: 씬 › 페이지 › 컷 › 레이어"><svg viewBox="0 0 16 16"><path d="M3 3h4M3 3v10M3 8h4M3 13h4"/><rect x="8.5" y="1.5" width="5" height="3" rx="1"/><rect x="8.5" y="6.5" width="5" height="3" rx="1"/><rect x="8.5" y="11.5" width="5" height="3" rx="1"/></svg><span>구조</span></button>
+      <button type="button" data-rail="am" aria-pressed="false" title="에셋 관리자"><svg viewBox="0 0 16 16"><path d="M2 4.5h4.5l1.5 1.5H14v7H2z"/><path d="M2 4.5V3h4"/></svg><span>에셋</span></button>
       <button type="button" data-rail="balloon" aria-pressed="false" title="말풍선"><svg viewBox="0 0 16 16"><path d="M3.5 3h9a1.5 1.5 0 011.5 1.5v5A1.5 1.5 0 0112.5 11H8l-3 2.8V11H3.5A1.5 1.5 0 012 9.5v-5A1.5 1.5 0 013.5 3z"/></svg><span>말풍선</span></button>
-      <button type="button" data-rail="audio" aria-pressed="false" title="사운드"><svg viewBox="0 0 16 16"><path d="M6 11.5V3.5l7-1.5v8"/><circle cx="4.5" cy="11.5" r="1.8"/><circle cx="11.5" cy="10" r="1.8"/></svg><span>사운드</span></button>
-      <button type="button" data-rail="model" aria-pressed="false" title="3D 모델"><svg viewBox="0 0 16 16"><path d="M8 2l5.5 3v6L8 14l-5.5-3V5z"/><path d="M8 8l5.5-3M8 8v6M8 8L2.5 5"/></svg><span>3D</span></button>
       <span class="grow"></span>
       <button type="button" id="railProj" title="프로젝트 저장 · 열기 · 새로 만들기"><svg viewBox="0 0 16 16"><path d="M3 2.5h7l3 3v8H3z"/><path d="M10 2.5v3h3"/></svg><span>프로젝트</span></button>
     </nav>
-    <aside class="lp" id="lp" aria-label="프로젝트 탐색" data-rail="pages">
+    <aside class="lp" id="lp" aria-label="프로젝트 탐색" data-rail="tree">
       <div class="sb-head">
         <label class="search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2l3.3 3.3"/></svg><input id="sbSearch" type="text" placeholder="검색…" aria-label="페이지·레이어·소스 검색"></label>
         <button class="ib" id="lpClose" type="button" aria-label="사이드바 접기" title="사이드바 접기"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg></button>
@@ -652,6 +745,27 @@
         <section class="grp" data-grp="layers">
           <div class="grp-h"><button class="grp-t" type="button" aria-expanded="true"><svg class="chev" viewBox="0 0 16 16"><path d="M4.5 6l3.5 3.5L11.5 6"/></svg>레이어</button><span class="grp-n" id="elCount"></span><button class="ib" type="button" id="layerAdd" aria-label="말풍선 추가" title="말풍선 추가"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button></div>
           <div class="grp-b"><div class="list" id="list"></div></div>
+        </section>
+        <section class="grp" data-grp="tree">
+          <div class="grp-h"><span class="grp-t static">구조</span><span class="grp-n" id="trCount"></span>
+            <button class="btn small" type="button" id="trAddScene" title="새 씬 (빈 페이지 1장 포함)">+ 씬</button>
+            <button class="btn small" type="button" id="trAddPage" title="지금 페이지 다음에 새 페이지 (아래 레이아웃)">+ 페이지</button></div>
+          <div class="tr-tpl"><span>새 페이지 레이아웃</span><span id="tplHost"></span></div>
+          <div class="tree" id="tree"></div>
+          <div class="tr-foot"><button class="btn small" type="button" id="trAutoCut" title="이 페이지의 그림마다 컷을 만들고, 그 위의 말풍선을 같은 컷에 넣습니다">컷 자동 묶기</button><button class="btn small" type="button" id="trAddCut" title="새 컷 (선택한 레이어를 넣음)">+ 컷</button></div>
+        </section>
+        <section class="grp" data-grp="am">
+          <div class="am-scope" role="tablist">
+            <button type="button" data-ams="page" aria-selected="true">이 페이지</button>
+            <button type="button" data-ams="ep" aria-selected="false">이 에피소드</button>
+            <button type="button" data-ams="lib" aria-selected="false">공용</button>
+          </div>
+          <div class="am-chips" id="amChips">
+            <button type="button" data-amk="all" aria-pressed="true">전체</button><button type="button" data-amk="image" aria-pressed="false">이미지</button><button type="button" data-amk="sbs" aria-pressed="false">SBS</button><button type="button" data-amk="video" aria-pressed="false">영상</button><button type="button" data-amk="audio" aria-pressed="false">사운드</button><button type="button" data-amk="model" aria-pressed="false">3D</button>
+          </div>
+          <div class="am-tools"><label class="chk"><input type="checkbox" id="amUnused"> 안 쓰는 것만</label><span class="grow"></span><button class="ib" type="button" id="amView" title="격자 / 목록 보기">⊞</button><button class="btn small" type="button" id="amUp" title="파일을 에셋으로만 올리기 (페이지에는 추가하지 않음)">+ 올리기</button></div>
+          <div class="am-list" id="amList"></div>
+          <div class="am-det" id="amDet" hidden></div>
         </section>
         <section class="grp" data-grp="balloon">
           <div class="grp-h"><span class="grp-t static">말풍선 · 글자</span></div>
@@ -747,9 +861,9 @@
           <div class="depth">
           <div class="depth-h">
             <div class="dtabs" role="tablist" aria-label="하단 도크">
-              <button type="button" role="tab" data-dock="tl" aria-selected="true">타임라인</button>
+              <button type="button" role="tab" data-dock="strip" aria-selected="true">필름 스트립</button>
+              <button type="button" role="tab" data-dock="tl" aria-selected="false">타임라인</button>
               <button type="button" role="tab" data-dock="side" aria-selected="false">깊이 보기</button>
-              <button type="button" role="tab" data-dock="strip" aria-selected="false">페이지 목록</button>
             </div>
             <span class="dhint" id="dockHint">막대를 좌우로 끌어 등장 시각을 바꿉니다</span>
             <button class="btn small" id="depthToggle" type="button" aria-expanded="true">접기</button>
@@ -760,7 +874,7 @@
             <div class="side" id="side"></div>
             <div class="side-legend"><span>← 관객 쪽 (앞으로 튀어나옴)</span><span>페이지 면</span><span>뒤로 물러남 →</span></div>
             </div>
-            <div class="dock-p" data-dockp="strip" hidden><div class="strip" id="strip"></div></div>
+            <div class="dock-p" data-dockp="strip" hidden><div class="strip-bar" id="stripBar" hidden></div><div class="strip" id="strip"></div></div>
           </div>
         </div>
         </div>
@@ -862,6 +976,8 @@
 
 <input id="depthIn" type="file" accept="image/*" hidden>
 <input id="projIn" type="file" accept=".json,application/json" hidden>
+<input id="amIn" type="file" accept="image/*,video/*,audio/*" multiple hidden>
+<input id="amRepIn" type="file" accept="image/*,video/*,audio/*" hidden>
 <input id="fileIn" type="file" accept="image/*,video/*,audio/*,.glb,.gltf,.vrm,model/gltf-binary" multiple hidden>
 
 <div class="modal" id="modal" hidden>
@@ -1512,7 +1628,7 @@
     if (t === 'two') { els.push(vis('a_slot', -0.78, 0, 1.45, 0, 0, 'fade')); els.push(vis('a_slot', 0.78, 0, 1.45, 0, 0.6, 'fade')); }
     if (t === 'four') [[-0.72, 0.52], [0.72, 0.52], [-0.72, -0.52], [0.72, -0.52]].forEach((p, k) => els.push(vis('a_slot', p[0], p[1], 1.3, 0, k * 0.6, 'fade')));
     const names = { empty: '빈 페이지', wide: '와이드 1컷', two: '가로 2컷', four: '4컷' };
-    state.pages.splice(state.cur + 1, 0, { id: uid('p'), name: names[t], elements: els });
+    state.pages.splice(state.cur + 1, 0, { id: uid('p'), name: names[t], elements: els, scene: curPage().scene });
     gotoPage(state.cur + 1);
   });
   $('pgDel').addEventListener('click', () => { if (state.pages.length <= 1) return; state.pages.splice(state.cur, 1); gotoPage(Math.min(state.cur, state.pages.length - 1)); });
@@ -1536,7 +1652,7 @@
   }
   const KIND = { image: '이미지', video: '영상', audio: '사운드', model: '3D 모델' };
   function renderLib() {
-    setTimeout(() => { $('libCount').textContent = assetOrder.length; applySearch(); });
+    setTimeout(() => { $('libCount').textContent = assetOrder.length; applySearch(); try { renderAM(); } catch (err) { } });
     $('lib').innerHTML = assetOrder.map(id => {
       const a = assets[id];
       const kd = KIND[a.kind] + (a.depth ? ' · 깊이맵' : a.kind === 'model' ? (a.vrm ? ' · VRM 아바타' : ' · 실시간 입체') : a.kind !== 'audio' ? (a.stereo ? ' · SBS' : ' · 평면') : '');
@@ -1775,7 +1891,7 @@
       return '<button type="button" class="li' + (e.eh ? ' eh' : '') + '" data-id="' + e.id + '" aria-current="' + (e.id === state.sel) + '"><span class="k">' + k + '</span><span class="nm">' + esc(elLabel(e)) + '</span><span class="tm">' + (n ? '<i title="인터랙션 ' + n + '개">' + n + '</i>' : '') + (e.type === 'sound' ? tm : e.hidden ? '숨김' : dp) + '</span>' +
         (e.type === 'sound' ? '<span></span><span></span>' : '<span class="ac' + (e.eh ? ' on' : '') + '" data-act="eh" title="편집 화면에서 숨기기/보이기 (VR·미리보기에는 영향 없음)"><svg viewBox="0 0 16 16">' + (e.eh ? '<path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z"/><path d="M3 13L13 3"/>' : '<path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z"/><circle cx="8" cy="8" r="1.8"/>') + '</svg></span><span class="ac' + (e.lk ? ' on' : '') + '" data-act="lk" title="캔버스에서 잠그기 (끌어도 움직이지 않음)"><svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 015 0' + (e.lk ? 'v2' : '') + '"/></svg></span>') + '</button>';
     }).join('') : '<p class="empty">아직 요소가 없습니다. 왼쪽에서 소스나 말풍선을 추가하세요.</p>';
-    applySearch();
+    applySearch(); try { renderTree(); } catch (err) { }
   }
   $('list').addEventListener('click', e => {
     const b = e.target.closest('.li'); if (!b) return;
@@ -3150,23 +3266,413 @@
     const L = RAIL_LIB[k];
     if (L) { $('lib').dataset.k = L[0]; const t = document.querySelector('.grp[data-grp="assets"] .grp-t'); if (t) t.lastChild.textContent = L[1]; }
     try { localStorage.setItem('vrcomics.rail', k); } catch (err) { }
+    $('lp').querySelector('.sb-head').hidden = false;
+    try { if (k === 'tree') renderTree(); if (k === 'am') renderAM(); } catch (err) { }
   }
   document.querySelectorAll('#rail [data-rail]').forEach(b => b.addEventListener('click', () => setRail(b.dataset.rail, true)));
   $('railProj').addEventListener('click', ev => { ev.stopPropagation(); $('projBtn').click(); });
   document.querySelectorAll('[data-bal]').forEach(b => b.addEventListener('click', () => { const t = $('balAdd').querySelector('[data-shape="' + b.dataset.bal + '"]'); if (t) t.click(); }));
   $('lpOpen').hidden = true;
-  setRail((() => { try { return localStorage.getItem('vrcomics.rail') || 'pages'; } catch (err) { return 'pages'; } })());
+  setRail((() => { try { const r = localStorage.getItem('vrcomics.rail'); return ['tree', 'am', 'balloon'].includes(r) ? r : 'tree'; } catch (err) { return 'tree'; } })());
   try { if (localStorage.getItem('vrcomics.panel.lp') === '0') { setPanel('lp', false); document.querySelectorAll('#rail [data-rail]').forEach(b => b.setAttribute('aria-pressed', 'false')); } } catch (err) { }
 
+
+  /* ================= 씬 · 컷 · 구조 트리 =================
+     씬: state.meta.scenes [{id,name}], 페이지마다 p.scene. 페이지는 늘 씬 순서대로 이어 붙여 둔다.
+     컷: 페이지마다 p.cuts [{id,name}], 요소마다 e.cut. 모두 프로젝트에 함께 저장되고 되돌리기에도 잡힌다. */
+  function scenes() {
+    const m = state.meta;
+    if (!Array.isArray(m.scenes) || !m.scenes.length) m.scenes = [{ id: uid('s'), name: '씬 1' }];
+    const ids = new Set(m.scenes.map(x => x.id));
+    state.pages.forEach(p => { if (!ids.has(p.scene)) p.scene = m.scenes[0].id; if (!Array.isArray(p.cuts)) p.cuts = []; });
+    return m.scenes;
+  }
+  function sortByScene() {
+    const order = scenes().map(x => x.id), cur = curPage();
+    state.pages = state.pages.map((p, i) => [p, i]).sort((a, b) => order.indexOf(a[0].scene) - order.indexOf(b[0].scene) || a[1] - b[1]).map(x => x[0]);
+    state.cur = Math.max(0, state.pages.indexOf(cur));
+  }
+  const sceneOf = p => scenes().find(x => x.id === p.scene) || scenes()[0];
+  const scOpen = new Set(), scClosed = new Set(), cutClosed = new Set(), pgOpen = new Set();
+  let trRen = null, trDrag = null;
+  const TR_EYE = on => '<svg viewBox="0 0 16 16">' + (on ? '<path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z"/><path d="M3 13L13 3"/>' : '<path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z"/><circle cx="8" cy="8" r="1.8"/>') + '</svg>';
+  const TR_LOCK = on => '<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 015 0' + (on ? 'v2' : '') + '"/></svg>';
+  const kindTag = e => e.type === 'sound' ? '소리' : e.type === 'balloon' ? '말' : e.type === 'video' ? '영상' : e.type === 'model' ? '3D' : (assets[visAssetId(e)] && assets[visAssetId(e)].stereo ? 'SBS' : '그림');
+  function renName(kind, id, val) { return '<input class="ren" data-ren="' + kind + '" data-id="' + id + '" type="text" value="' + esc(val) + '">'; }
+  function renderTree() {
+    const T = $('tree'); if (!T) return;
+    const sc = scenes(), q = ($('sbSearch').value || '').trim().toLowerCase();
+    const curSc = curPage().scene;
+    const hit = t => !q || String(t).toLowerCase().indexOf(q) >= 0;
+    let h = '';
+    sc.forEach(S => {
+      const idx = state.pages.map((p, i) => p.scene === S.id ? i : -1).filter(i => i >= 0);
+      const pagesHit = idx.filter(i => hit(state.pages[i].name) || state.pages[i].elements.some(e => hit(elLabel(e))) || hit(S.name));
+      if (q && !pagesHit.length) return;
+      const open = !!q || scOpen.has(S.id) || (S.id === curSc && !scClosed.has(S.id));
+      const rng = idx.length ? 'p' + String(idx[0] + 1).padStart(2, '0') + (idx.length > 1 ? '–' + String(idx[idx.length - 1] + 1).padStart(2, '0') : '') + ' · ' + idx.length + '장' : '빈 씬';
+      h += '<div class="tr sc" style="--lv:0" data-sc="' + S.id + '"><span class="cv">' + (open ? '▾' : '▸') + '</span>' + (trRen && trRen.k === 'sc' && trRen.id === S.id ? renName('sc', S.id, S.name) : '<span class="nm">' + esc(S.name) + '</span><small>' + rng + '</small>') + '<button class="mo" type="button" data-mo="sc" title="씬 메뉴">⋯</button></div>';
+      if (!open) return;
+      if (!idx.length) h += '<div class="empty" style="--lv:1">페이지 없음 · 필름 스트립에서 끌어다 놓으세요</div>';
+      (q ? pagesHit : idx).forEach(i => {
+        const P = state.pages[i], isCur = i === state.cur, popen = isCur || pgOpen.has(P.id);
+        h += '<div class="tr pg' + (isCur ? ' cur' : '') + '" style="--lv:1" data-pg="' + i + '"><span class="cv">' + (popen ? '▾' : '▸') + '</span><span class="nm"><span class="no">' + String(i + 1).padStart(2, '0') + '</span>' + (trRen && trRen.k === 'pg' && trRen.id === P.id ? '' : esc(P.name)) + '</span>' + (trRen && trRen.k === 'pg' && trRen.id === P.id ? renName('pg', P.id, P.name) : '') + '<small>' + P.elements.length + '</small><button class="mo" type="button" data-mo="pg" title="페이지 메뉴">⋯</button></div>';
+        if (!popen) return;
+        const els = P.elements.filter(e => !q || hit(elLabel(e)) || hit(P.name) || hit(S.name));
+        const layerRow = (e, lv) => {
+          const n = (e.interactions || []).length;
+          const dp = e.type === 'sound' ? e.at.toFixed(1) + 's' : e.hidden ? '숨김' : (e.depth > 0 ? '+' : '') + e.depth.toFixed(2);
+          return '<div class="tr ly' + (e.eh ? ' eh' : '') + (isCur && e.id === state.sel ? ' sel' : '') + '" style="--lv:' + lv + '" data-pg="' + i + '" data-el="' + e.id + '" draggable="true"><span class="cv"></span><span class="k">' + kindTag(e) + '</span><span class="nm">' + esc(elLabel(e)) + '</span>' + (n ? '<span class="ix">' + n + '</span>' : '') + '<small>' + dp + '</small>' +
+            (e.type === 'sound' ? '' : '<span class="ac' + (e.eh ? ' on' : '') + '" data-act="eh" title="편집 화면에서 숨기기/보이기 (VR에는 영향 없음)">' + TR_EYE(e.eh) + '</span><span class="ac' + (e.lk ? ' on' : '') + '" data-act="lk" title="캔버스에서 잠그기">' + TR_LOCK(e.lk) + '</span>') + '<button class="mo" type="button" data-mo="ly" title="레이어 메뉴">⋯</button></div>';
+        };
+        (P.cuts || []).forEach(C => {
+          const ce = els.filter(e => e.cut === C.id); if (q && !ce.length && !hit(C.name)) return;
+          const all = P.elements.filter(e => e.cut === C.id), copen = !cutClosed.has(C.id), allH = all.length && all.every(e => e.eh);
+          const nIx = all.reduce((a, e) => a + (e.interactions || []).length, 0);
+          h += '<div class="tr ct' + (allH ? ' eh' : '') + '" style="--lv:2" data-pg="' + i + '" data-cut="' + C.id + '"><span class="cv">' + (copen ? '▾' : '▸') + '</span>' + (trRen && trRen.k === 'ct' && trRen.id === C.id ? renName('ct', C.id, C.name) : '<span class="nm">' + esc(C.name) + '</span><small>' + all.length + '개' + (nIx ? ' · ⚡' + nIx : '') + '</small>') +
+            '<span class="ac' + (allH ? ' on' : '') + '" data-act="ceh" title="컷 전체 숨기기/보이기 (편집 화면)">' + TR_EYE(allH) + '</span><button class="mo" type="button" data-mo="ct" title="컷 메뉴">⋯</button></div>';
+          if (copen) { ce.forEach(e => { h += layerRow(e, 3); }); if (!all.length) h += '<div class="empty" style="--lv:3">비어 있음 · 레이어를 끌어다 놓으세요</div>'; }
+        });
+        const cutIds = new Set((P.cuts || []).map(c => c.id));
+        els.filter(e => !cutIds.has(e.cut)).forEach(e => { h += layerRow(e, 2); });
+        if (!P.elements.length) h += '<div class="empty" style="--lv:2">요소 없음</div>';
+      });
+    });
+    T.innerHTML = h || '<p class="empty">검색 결과가 없습니다.</p>';
+    $('trCount').textContent = sc.length + '씬 · ' + state.pages.length + '장';
+    const S = sceneOf(curPage()); $('crScene').textContent = S ? S.name : ''; $('crScene').hidden = $('crSceneSep').hidden = sc.length < 2 && S && S.name === '씬 1';
+    const ri = T.querySelector('.ren'); if (ri) { ri.focus(); ri.select(); }
+  }
+  // 이름 바꾸기 (인라인)
+  function commitRen(inp, ok) {
+    if (!trRen) return; const v = inp.value.trim(); const k = trRen.k, id = trRen.id; trRen = null;
+    if (ok && v) {
+      if (k === 'sc') { const S = scenes().find(x => x.id === id); if (S) S.name = v.slice(0, 40); }
+      if (k === 'pg') { const P = state.pages.find(x => x.id === id); if (P) P.name = v.slice(0, 40); }
+      if (k === 'ct') state.pages.forEach(P => (P.cuts || []).forEach(c => { if (c.id === id) c.name = v.slice(0, 40); }));
+    }
+    renderAll();
+  }
+  $('tree').addEventListener('keydown', ev => { const inp = ev.target.closest('.ren'); if (!inp) return; if (ev.key === 'Enter') { ev.preventDefault(); commitRen(inp, true); } else if (ev.key === 'Escape') { ev.preventDefault(); commitRen(inp, false); } ev.stopPropagation(); });
+  $('tree').addEventListener('focusout', ev => { const inp = ev.target.closest('.ren'); if (inp) commitRen(inp, true); });
+  // 작은 메뉴
+  let pmenu2 = null;
+  function closeMenu2() { if (pmenu2) { pmenu2.remove(); pmenu2 = null; } }
+  function showMenu2(anchor, items) {
+    closeMenu2();
+    const m = document.createElement('div'); m.className = 'pmenu2';
+    items.forEach(it => {
+      if (it === '-') { m.appendChild(document.createElement('hr')); return; }
+      if (it.head) { const d = document.createElement('div'); d.className = 'mh'; d.textContent = it.head; m.appendChild(d); return; }
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = it.label; if (it.danger) b.className = 'danger';
+      b.addEventListener('click', ev => { ev.stopPropagation(); closeMenu2(); it.fn(); }); m.appendChild(b);
+    });
+    document.body.appendChild(m); pmenu2 = m;
+    const r = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+    m.style.left = Math.min(window.innerWidth - mw - 8, r.left) + 'px';
+    m.style.top = (r.bottom + mh + 8 > window.innerHeight ? Math.max(8, r.top - mh - 4) : r.bottom + 4) + 'px';
+  }
+  document.addEventListener('pointerdown', ev => { if (pmenu2 && !ev.target.closest('.pmenu2')) closeMenu2(); }, true);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeMenu2(); });
+  // 씬 · 페이지 · 컷 조작
+  function addScene() {
+    const S = { id: uid('s'), name: '씬 ' + (scenes().length + 1) }; scenes().push(S);
+    state.pages.push({ id: uid('p'), name: '빈 페이지', elements: [], scene: S.id, cuts: [] });
+    sortByScene(); state.cur = state.pages.length - 1; state.sel = null; trRen = { k: 'sc', id: S.id }; renderAll();
+  }
+  function addPageIn(scId) {
+    const last = state.pages.map((p, i) => p.scene === scId ? i : -1).filter(i => i >= 0).pop();
+    const at = last === undefined ? state.pages.length : last + 1, np = { id: uid('p'), name: '빈 페이지', elements: [], scene: scId, cuts: [] };
+    state.pages.splice(at, 0, np); sortByScene(); gotoPage(state.pages.indexOf(np));
+  }
+  function moveScene(id, d) { const sc = scenes(), i = sc.findIndex(x => x.id === id), j = i + d; if (j < 0 || j >= sc.length) return; sc.splice(j, 0, sc.splice(i, 1)[0]); sortByScene(); renderAll(); }
+  function delScene(id) {
+    const sc = scenes(); if (sc.length <= 1) { setStatus('마지막 씬은 지울 수 없습니다'); return; }
+    const i = sc.findIndex(x => x.id === id), to = sc[i > 0 ? i - 1 : 1];
+    state.pages.forEach(p => { if (p.scene === id) p.scene = to.id; }); sc.splice(i, 1); sortByScene(); renderAll();
+    setStatus('씬을 지우고 그 안의 페이지는 <strong>' + esc(to.name) + '</strong>로 옮겼습니다');
+  }
+  const cloneEls = (els, cutMap) => JSON.parse(JSON.stringify(els, (k, v) => k[0] === '_' ? undefined : v)).map(e => { e.id = uid('e'); (e.interactions || []).forEach(it => { it.id = uid('i'); }); if (cutMap && e.cut) e.cut = cutMap[e.cut] || e.cut; return e; });
+  function dupPages(ids) {
+    ids.slice().reverse().forEach(id => {
+      const i = state.pages.findIndex(p => p.id === id); if (i < 0) return; const P = state.pages[i];
+      const cm = {}; const cuts = (P.cuts || []).map(c => { const n = { id: uid('c'), name: c.name }; cm[c.id] = n.id; return n; });
+      state.pages.splice(i + 1, 0, { id: uid('p'), name: P.name + ' 복사', scene: P.scene, cuts, elements: cloneEls(P.elements, cm) });
+    });
+    renderAll();
+  }
+  function delPages(ids) {
+    if (ids.length >= state.pages.length) { setStatus('페이지를 모두 지울 수는 없습니다'); return; }
+    const cur = curPage(); state.pages = state.pages.filter(p => !ids.includes(p.id));
+    state.cur = Math.max(0, Math.min(state.pages.indexOf(cur) >= 0 ? state.pages.indexOf(cur) : state.cur, state.pages.length - 1)); state.sel = null; renderAll();
+    setStatus('페이지 ' + ids.length + '장을 지웠습니다 · 되돌리기 Ctrl+Z');
+  }
+  function movePagesToScene(ids, scId) { state.pages.forEach(p => { if (ids.includes(p.id)) p.scene = scId; }); sortByScene(); renderAll(); }
+  function newCut(P, els) {
+    P.cuts = P.cuts || []; const c = { id: uid('c'), name: '컷 ' + String.fromCharCode(65 + P.cuts.length % 26) }; P.cuts.push(c);
+    (els || []).forEach(e => { e.cut = c.id; }); return c;
+  }
+  function autoCut(P) {
+    const imgs = P.elements.filter(e => e.type !== 'sound' && e.type !== 'balloon' && !e.cut);
+    if (!imgs.length) { setStatus('묶을 그림이 없습니다 (이미 컷에 들어 있거나 그림이 없음)'); return; }
+    const area = e => e.w * elH(e);
+    imgs.sort((a, b) => (b.y - a.y) || (a.x - b.x));
+    const made = imgs.map(e => { const c = newCut(P, [e]); c.name = elLabel(e).replace(/\s*컷$/, '') || c.name; return { c, e }; });
+    P.elements.filter(e => e.type === 'balloon' && !e.cut).forEach(b => {
+      const hits = made.filter(m => Math.abs(b.x - m.e.x) <= m.e.w / 2 && Math.abs(b.y - m.e.y) <= elH(m.e) / 2).sort((a, z) => area(a.e) - area(z.e));
+      if (hits.length) b.cut = hits[0].c.id;
+    });
+    renderAll(); setStatus('컷 ' + made.length + '개로 묶었습니다 · 말풍선은 겹치는 그림의 컷에 넣었습니다');
+  }
+  function copyCut(P, C, toIdx, move) {
+    const T = state.pages[toIdx]; if (!T || T === P) return;
+    const n = newCut(T, []); n.name = C.name;
+    const els = P.elements.filter(e => e.cut === C.id);
+    if (move) { P.elements = P.elements.filter(e => e.cut !== C.id); P.cuts = P.cuts.filter(c => c.id !== C.id); els.forEach(e => { e.cut = n.id; T.elements.push(e); }); if (state.sel && !curPage().elements.some(e => e.id === state.sel)) state.sel = null; }
+    else cloneEls(els, { [C.id]: n.id }).forEach(e => T.elements.push(e));
+    renderAll(); setStatus('<strong>' + esc(C.name) + '</strong>을(를) ' + String(toIdx + 1).padStart(2, '0') + ' 페이지로 ' + (move ? '옮겼습니다' : '복사했습니다'));
+  }
+  const pageItems = (P, fn) => state.pages.map((x, k) => x === P ? null : { label: String(k + 1).padStart(2, '0') + '  ' + x.name, fn: () => fn(k) }).filter(Boolean);
+  $('tree').addEventListener('click', ev => {
+    if (ev.target.closest('.ren')) return;
+    const row = ev.target.closest('.tr'); if (!row) return;
+    const mo = ev.target.closest('.mo'), act = ev.target.closest('[data-act]');
+    if (row.dataset.sc) {
+      const id = row.dataset.sc, S = scenes().find(x => x.id === id);
+      if (mo) { showMenu2(mo, [{ label: '이름 바꾸기', fn: () => { trRen = { k: 'sc', id }; renderTree(); } }, { label: '이 씬에 페이지 추가', fn: () => addPageIn(id) }, { label: '위로', fn: () => moveScene(id, -1) }, { label: '아래로', fn: () => moveScene(id, 1) }, '-', { label: '씬 삭제 (페이지는 앞 씬으로)', danger: true, fn: () => delScene(id) }]); return; }
+      if (ev.detail === 2) { trRen = { k: 'sc', id }; renderTree(); return; }
+      const isOpen = scOpen.has(id) || (id === curPage().scene && !scClosed.has(id));
+      if (isOpen) { scOpen.delete(id); scClosed.add(id); } else { scOpen.add(id); scClosed.delete(id); }
+      renderTree(); return;
+    }
+    const i = Number(row.dataset.pg), P = state.pages[i];
+    if (row.dataset.cut) {
+      const C = (P.cuts || []).find(c => c.id === row.dataset.cut); if (!C) return;
+      if (act) { const all = P.elements.filter(e => e.cut === C.id), on = !all.every(e => e.eh); all.forEach(e => { if (on) e.eh = true; else delete e.eh; }); renderAll(); return; }
+      if (mo) {
+        showMenu2(mo, [{ label: '이름 바꾸기', fn: () => { trRen = { k: 'ct', id: C.id }; renderTree(); } }, { head: '다른 페이지로 복사' }, ...pageItems(P, k => copyCut(P, C, k, false)), '-', { head: '다른 페이지로 옮기기' }, ...pageItems(P, k => copyCut(P, C, k, true)), '-',
+          { label: '묶음 풀기 (레이어는 남김)', fn: () => { P.elements.forEach(e => { if (e.cut === C.id) delete e.cut; }); P.cuts = P.cuts.filter(c => c.id !== C.id); renderAll(); } },
+          { label: '컷 삭제 (안의 레이어도 삭제)', danger: true, fn: () => { P.elements = P.elements.filter(e => e.cut !== C.id); P.cuts = P.cuts.filter(c => c.id !== C.id); if (!curPage().elements.some(e => e.id === state.sel)) state.sel = null; renderAll(); } }]);
+        return;
+      }
+      if (ev.detail === 2) { trRen = { k: 'ct', id: C.id }; renderTree(); return; }
+      if (ev.target.closest('.cv')) { if (cutClosed.has(C.id)) cutClosed.delete(C.id); else cutClosed.add(C.id); renderTree(); return; }
+      if (i !== state.cur) gotoPage(i);
+      const first = P.elements.find(e => e.cut === C.id && e.type !== 'sound'); if (first) { state.sel = first.id; renderStage(); renderList(); renderProps(); }
+      return;
+    }
+    if (row.dataset.el) {
+      const e = P.elements.find(x => x.id === row.dataset.el); if (!e) return;
+      if (act) { const k = act.dataset.act; if (e[k]) delete e[k]; else e[k] = true; if (k === 'eh' && e.eh && state.sel === e.id) state.sel = null; renderAll(); return; }
+      if (mo) {
+        showMenu2(mo, [{ head: '컷 지정' }, ...(P.cuts || []).map(c => ({ label: (e.cut === c.id ? '✓ ' : '   ') + c.name, fn: () => { e.cut = c.id; renderAll(); } })), { label: '+ 새 컷 만들어 넣기', fn: () => { newCut(P, [e]); renderAll(); } }, ...(e.cut ? [{ label: '컷에서 빼기', fn: () => { delete e.cut; renderAll(); } }] : []), '-',
+          { label: '이름 바꾸기 (속성 패널)', fn: () => { if (i !== state.cur) gotoPage(i); state.sel = e.id; renderAll(); setTimeout(() => { const x = $('pLabel'); if (x) { x.focus(); x.select(); } }, 30); } }]);
+        return;
+      }
+      if (i !== state.cur) { state.cur = i; }
+      state.sel = e.eh ? null : e.id; renderAll(); if (state.mode === 'preview') startPage();
+      return;
+    }
+    if (mo) {
+      const id = P.id;
+      showMenu2(mo, [{ label: '이름 바꾸기', fn: () => { trRen = { k: 'pg', id }; renderTree(); } }, { label: '복제', fn: () => dupPages([id]) }, { head: '다른 씬으로 옮기기' }, ...scenes().filter(x => x.id !== P.scene).map(x => ({ label: x.name, fn: () => movePagesToScene([id], x.id) })), '-', { label: '페이지 삭제', danger: true, fn: () => delPages([id]) }]);
+      return;
+    }
+    if (ev.detail === 2) { trRen = { k: 'pg', id: P.id }; renderTree(); return; }
+    if (i === state.cur) { if (ev.target.closest('.cv')) { pgOpen.delete(P.id); } return; }
+    if (ev.target.closest('.cv')) { if (pgOpen.has(P.id)) pgOpen.delete(P.id); else pgOpen.add(P.id); renderTree(); return; }
+    gotoPage(i);
+  });
+  // 레이어를 컷으로 끌어 넣기
+  $('tree').addEventListener('dragstart', ev => { const r = ev.target.closest('.tr.ly'); if (!r) return; trDrag = { pg: Number(r.dataset.pg), el: r.dataset.el }; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', r.dataset.el); } catch (err) { } });
+  $('tree').addEventListener('dragover', ev => { if (!trDrag) return; const r = ev.target.closest('.tr.ct, .tr.pg'); document.querySelectorAll('#tree .drop').forEach(x => x.classList.remove('drop')); if (r && Number(r.dataset.pg) === trDrag.pg) { ev.preventDefault(); r.classList.add('drop'); } });
+  $('tree').addEventListener('drop', ev => {
+    if (!trDrag) return; ev.preventDefault(); const r = ev.target.closest('.tr.ct, .tr.pg'); const d = trDrag; trDrag = null;
+    if (!r || Number(r.dataset.pg) !== d.pg) { renderTree(); return; }
+    const e = state.pages[d.pg].elements.find(x => x.id === d.el); if (!e) return;
+    if (r.dataset.cut) e.cut = r.dataset.cut; else delete e.cut; renderAll();
+  });
+  $('tree').addEventListener('dragend', () => { trDrag = null; document.querySelectorAll('#tree .drop').forEach(x => x.classList.remove('drop')); });
+  $('trAddScene').addEventListener('click', addScene);
+  $('trAddPage').addEventListener('click', () => $('pgAdd').click());
+  $('trAddCut').addEventListener('click', () => { const e = selEl(); const c = newCut(curPage(), e && e.type !== 'sound' ? [e] : []); trRen = { k: 'ct', id: c.id }; renderAll(); });
+  $('trAutoCut').addEventListener('click', () => autoCut(curPage()));
+  $('tplHost').appendChild($('tplSel'));
+  $('sbSearch').addEventListener('input', () => { renderTree(); renderAM(); });
+
+  /* ================= 필름 스트립 (씬별) ================= */
+  const stripSel = new Set(); const stripFold = new Set(); let sDrag = null;
+  function renderStrip() {
+    const sx = 132 - 12, sy = 76, k = Math.min(sx / PAGE_W, sy / PAGE_H);
+    const mini = p => p.elements.filter(e => e.type !== 'sound' && !e.hidden).sort((a, b) => b.depth - a.depth).map(e => {
+      const h = elH(e), L = (e.x - e.w / 2 + PAGE_W / 2) * k + (sx - PAGE_W * k) / 2, T = (PAGE_H / 2 - e.y - h / 2) * k + (sy - PAGE_H * k) / 2;
+      let st = ''; try { st = elThumb(e); } catch (err) { }
+      return '<i style="left:' + L.toFixed(1) + 'px;top:' + T.toFixed(1) + 'px;width:' + (e.w * k).toFixed(1) + 'px;height:' + (h * k).toFixed(1) + 'px;' + st + '"></i>';
+    }).join('');
+    [...stripSel].forEach(id => { if (!state.pages.some(p => p.id === id)) stripSel.delete(id); });
+    const curSc = curPage().scene;
+    $('strip').innerHTML = scenes().map(S => {
+      const idx = state.pages.map((p, i) => p.scene === S.id ? i : -1).filter(i => i >= 0), fold = stripFold.has(S.id);
+      return '<div class="sg' + (S.id === curSc ? ' cur' : '') + '" data-sg="' + S.id + '"><div class="sg-h" data-sgh="' + S.id + '" title="눌러서 접기/펼치기">' + (fold ? '▸ ' : '▾ ') + esc(S.name) + ' <small>' + idx.length + '장</small></div><div class="sg-b">' +
+        (fold ? '<div class="fold" data-sgh="' + S.id + '">' + idx.length + '장</div>' : idx.map(i => { const p = state.pages[i]; return '<button type="button" class="pc' + (stripSel.has(p.id) ? ' msel' : '') + '" draggable="true" data-i="' + i + '" data-pid="' + p.id + '" aria-current="' + (i === state.cur) + '"><div class="mini">' + mini(p) + '</div><span><b>' + String(i + 1).padStart(2, '0') + '</b>' + esc(p.name) + '</span></button>'; }).join('')) +
+        '<div class="sg-end" data-end="' + S.id + '"></div></div></div>';
+    }).join('') + '<button type="button" class="pc add" id="stripAdd" title="새 씬">+ 씬</button>';
+    const bar = $('stripBar'), n = stripSel.size;
+    bar.hidden = n < 1;
+    if (n) bar.innerHTML = '<b>' + n + '장 선택</b><select id="sbMove"><option value="">씬 이동…</option>' + scenes().map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') + '</select><button class="btn small" type="button" id="sbDup">복제</button><button class="btn small danger" type="button" id="sbDel">삭제</button><button class="btn small" type="button" id="sbClr">선택 해제</button>';
+  }
+  const selIds = () => state.pages.filter(p => stripSel.has(p.id)).map(p => p.id);
+  $('stripBar').addEventListener('change', ev => { if (ev.target.id === 'sbMove' && ev.target.value) { movePagesToScene(selIds(), ev.target.value); } });
+  $('stripBar').addEventListener('click', ev => {
+    if (ev.target.id === 'sbDup') dupPages(selIds());
+    if (ev.target.id === 'sbDel') { delPages(selIds()); stripSel.clear(); renderDock(); }
+    if (ev.target.id === 'sbClr') { stripSel.clear(); renderDock(); }
+  });
+  let stripAnchor = -1;
+  $('strip').addEventListener('click', ev => {
+    if (ev.target.closest('#stripAdd')) { addScene(); return; }
+    const h = ev.target.closest('[data-sgh]'); if (h) { const id = h.dataset.sgh; if (stripFold.has(id)) stripFold.delete(id); else stripFold.add(id); renderDock(); return; }
+    const b = ev.target.closest('.pc'); if (!b) return; const i = Number(b.dataset.i), id = b.dataset.pid;
+    if (ev.shiftKey && stripAnchor >= 0) { const [a, z] = [Math.min(stripAnchor, i), Math.max(stripAnchor, i)]; for (let k = a; k <= z; k++) stripSel.add(state.pages[k].id); renderDock(); return; }
+    if (ev.ctrlKey || ev.metaKey) { if (stripSel.has(id)) stripSel.delete(id); else stripSel.add(id); stripAnchor = i; renderDock(); return; }
+    stripSel.clear(); stripAnchor = i; gotoPage(i);
+  });
+  $('strip').addEventListener('dragstart', ev => {
+    const b = ev.target.closest('.pc'); if (!b || !b.dataset.pid) return;
+    const ids = stripSel.has(b.dataset.pid) ? selIds() : [b.dataset.pid];
+    sDrag = ids; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', ids.join(',')); } catch (err) { }
+    setTimeout(() => ids.forEach(id => { const x = $('strip').querySelector('[data-pid="' + id + '"]'); if (x) x.classList.add('dragging'); }));
+  });
+  $('strip').addEventListener('dragover', ev => {
+    if (!sDrag) return; const t = ev.target.closest('.pc[data-pid], .sg-end'); $('strip').querySelectorAll('.dropL').forEach(x => x.classList.remove('dropL'));
+    if (t) { ev.preventDefault(); t.classList.add('dropL'); }
+  });
+  $('strip').addEventListener('drop', ev => {
+    if (!sDrag) return; ev.preventDefault(); const ids = sDrag; sDrag = null;
+    const t = ev.target.closest('.pc[data-pid], .sg-end'); if (!t) { renderDock(); return; }
+    const cur = curPage(), moving = state.pages.filter(p => ids.includes(p.id));
+    let rest = state.pages.filter(p => !ids.includes(p.id)), at, sc;
+    if (t.dataset.pid) { if (ids.includes(t.dataset.pid)) { renderDock(); return; } const tp = state.pages.find(p => p.id === t.dataset.pid); at = rest.indexOf(tp); sc = tp.scene; }
+    else { sc = t.dataset.end; const last = rest.map((p, k) => p.scene === sc ? k : -1).filter(k => k >= 0).pop(); at = last === undefined ? rest.length : last + 1; }
+    moving.forEach(p => { p.scene = sc; });
+    rest.splice(at, 0, ...moving); state.pages = rest; sortByScene(); state.cur = Math.max(0, state.pages.indexOf(cur)); renderAll();
+  });
+  $('strip').addEventListener('dragend', () => { sDrag = null; renderDock(); });
+
+  /* ================= 에셋 관리자 =================
+     범위: 이 페이지(지금 페이지에서 쓰는 것) · 이 에피소드(프로젝트 전체) · 공용(공용 표시한 것 + 기본 샘플).
+     폴더 · 공용 표시는 state.meta.assetInfo[id] = { f, s }에 둔다 (프로젝트와 함께 저장 · 되돌리기 가능). */
+  const am = { scope: 'page', kind: 'all', sel: null, list: false, closed: new Set(), newF: false };
+  const ainfo = id => { const m = state.meta; m.assetInfo = m.assetInfo || {}; return m.assetInfo[id] || {}; };
+  const setAinfo = (id, o) => { const m = state.meta; m.assetInfo = m.assetInfo || {}; const v = Object.assign({}, m.assetInfo[id], o); Object.keys(v).forEach(k => { if (v[k] === '' || v[k] === false || v[k] == null) delete v[k]; }); if (Object.keys(v).length) m.assetInfo[id] = v; else delete m.assetInfo[id]; };
+  function refsOf(e) { const r = [e.asset, e.depthMap]; if (e.byLang) Object.values(e.byLang).forEach(v => r.push(v)); (e.interactions || []).forEach(it => { if (it.action === 'sound') r.push(it.target); }); return r.filter(Boolean); }
+  function usage() { const u = {}; state.pages.forEach((p, i) => p.elements.forEach(e => refsOf(e).forEach(id => { (u[id] = u[id] || new Set()).add(i); }))); return u; }
+  function aRes(a) { const w = a.img ? a.img.naturalWidth : a.canvas ? a.canvas.width : a.video ? a.video.videoWidth : 0, h = a.img ? a.img.naturalHeight : a.canvas ? a.canvas.height : a.video ? a.video.videoHeight : 0; return { w, h, ew: a.stereo ? w / 2 : w }; }
+  function aWarn(a) { const r = aRes(a); if (a.kind !== 'image' && a.kind !== 'video') return ''; if (r.ew > 2048) return '한쪽 눈 ' + Math.round(r.ew) + 'px · 2048px로 자동 축소'; if (a.blob && a.blob.size > 8 * 1024 * 1024) return '파일이 큼 (' + (a.blob.size / 1048576).toFixed(1) + 'MB)'; return ''; }
+  const aKindLbl = a => a.kind === 'audio' ? '사운드' : a.kind === 'model' ? (a.vrm ? 'VRM' : '3D') : a.depth ? '깊이맵' : (a.kind === 'video' ? '영상' : '이미지') + (a.stereo ? ' · SBS' : '');
+  function renderAM() {
+    const L = $('amList'); if (!L) return;
+    const U = usage(), q = ($('sbSearch').value || '').trim().toLowerCase(), unused = $('amUnused').checked;
+    let ids = assetOrder.filter(id => assets[id] && id !== 'a_slot');
+    if (am.scope === 'page') ids = ids.filter(id => U[id] && U[id].has(state.cur));
+    if (am.scope === 'lib') ids = ids.filter(id => ainfo(id).s || assets[id].sample);
+    ids = ids.filter(id => { const a = assets[id]; const k = am.kind; return k === 'all' || (k === 'sbs' ? a.stereo : k === 'image' ? a.kind === 'image' && !a.stereo : a.kind === k); });
+    if (unused) ids = ids.filter(id => !U[id]);
+    if (q) ids = ids.filter(id => assets[id].name.toLowerCase().indexOf(q) >= 0 || String(ainfo(id).f || '').toLowerCase().indexOf(q) >= 0);
+    const groups = new Map();
+    const firstScene = id => { const s = U[id] ? Math.min(...U[id]) : -1; return s >= 0 ? sceneOf(state.pages[s]).name : null; };
+    ids.forEach(id => { const a = assets[id], f = ainfo(id).f || (a.sample ? '기본 샘플' : firstScene(id) ? '📎 ' + firstScene(id) : '안 쓰는 에셋'); if (!groups.has(f)) groups.set(f, []); groups.get(f).push(id); });
+    const keys = [...groups.keys()].sort((a, b) => (a[0] === '📎') - (b[0] === '📎') || (a === '안 쓰는 에셋') - (b === '안 쓰는 에셋') || (a === '기본 샘플') - (b === '기본 샘플') || a.localeCompare(b));
+    let h = '';
+    keys.forEach(f => {
+      const list = groups.get(f), cl = am.closed.has(f);
+      h += '<div class="am-f" data-f="' + esc(f) + '"><span class="cv">' + (cl ? '▸' : '▾') + '</span>📁 ' + esc(f.replace(/^📎 /, '')) + (f[0] === '📎' ? ' <small>(자동 · 처음 쓰인 씬)</small>' : '') + ' <small>' + list.length + '</small></div>';
+      if (cl) return;
+      h += '<div class="am-g' + (am.list ? ' ls' : '') + '">' + list.map(id => {
+        const a = assets[id], n = U[id] ? U[id].size : 0, w = aWarn(a);
+        const th = a.kind === 'audio' ? '♪' : a.kind === 'model' && !a.thumb ? '◆' : '';
+        return '<button type="button" class="am-t' + (am.sel === id ? ' sel' : '') + '" data-a="' + id + '" title="' + esc(a.name) + ' · 두 번 누르면 지금 페이지에 추가"><div class="th" style="' + thumbStyle(a) + '">' + th + '</div><span class="nm">' + esc(a.name) + '</span><span class="mt">' + (n ? '사용 ' + n + 'p' : '미사용') + ' · ' + aKindLbl(a) + (ainfo(id).s ? ' · 공용' : '') + (w ? ' <span class="w">⚠</span>' : '') + '</span></button>';
+      }).join('') + '</div>';
+    });
+    L.innerHTML = h || '<p class="empty">' + (am.scope === 'page' ? '이 페이지에서 쓰는 에셋이 없습니다. "이 에피소드"에서 고르거나 + 올리기로 추가하세요.' : am.scope === 'lib' ? '공용 표시한 에셋이 없습니다. 에셋을 고른 뒤 "공용으로 표시"를 누르세요.' : '조건에 맞는 에셋이 없습니다.') + '</p>';
+    renderAMDet(U);
+  }
+  function renderAMDet(U) {
+    const D = $('amDet'), a = assets[am.sel];
+    if (!a) { D.hidden = true; return; }
+    U = U || usage(); const pages = U[a.id] ? [...U[a.id]].sort((x, y) => x - y) : [], r = aRes(a), w = aWarn(a), inf = ainfo(a.id);
+    const folders = [...new Set(Object.values(state.meta.assetInfo || {}).map(v => v.f).filter(Boolean))].sort();
+    D.hidden = false;
+    D.innerHTML = '<h4 title="' + esc(a.name) + '">' + esc(a.name) + '</h4>' +
+      '<div class="mt">' + aKindLbl(a) + (r.w ? ' · ' + r.w + '×' + r.h + 'px' : '') + (a.blob ? ' · ' + (a.blob.size / 1048576).toFixed(1) + 'MB' : '') + (a.sample ? ' · 기본 샘플' : '') + '</div>' +
+      (w ? '<div class="w">⚠ ' + esc(w) + '</div>' : '') +
+      '<div><span class="mt">쓰인 페이지</span><div class="use">' + (pages.length ? pages.map(i => '<button type="button" data-go="' + i + '" title="' + esc(state.pages[i].name) + '">' + String(i + 1).padStart(2, '0') + '</button>').join('') : '<span class="mt">아직 안 씀</span>') + '</div></div>' +
+      '<div class="row"><select id="amFolder"><option value="">폴더: 자동</option>' + folders.map(f => '<option value="' + esc(f) + '"' + (inf.f === f ? ' selected' : '') + '>📁 ' + esc(f) + '</option>').join('') + '<option value="__new">+ 새 폴더…</option></select>' + (am.newF ? '<input type="text" id="amNewF" placeholder="폴더 이름 · Enter">' : '') + '</div>' +
+      '<div class="row"><button class="btn small primary" type="button" id="amAdd">페이지에 추가</button>' + (a.sample ? '' : '<button class="btn small" type="button" id="amRep" title="새 파일로 바꾸면 이 에셋을 쓰는 모든 페이지에 한 번에 반영됩니다">파일 바꾸기</button>') +
+      '<button class="btn small" type="button" id="amShare" aria-pressed="' + !!inf.s + '">' + (inf.s ? '공용 해제' : '공용으로 표시') + '</button>' + (!pages.length && !a.sample ? '<button class="btn small danger" type="button" id="amDel">삭제</button>' : '') + '</div>';
+    if (am.newF) { const x = $('amNewF'); if (x) x.focus(); }
+  }
+  $('amList').addEventListener('click', ev => {
+    const f = ev.target.closest('.am-f'); if (f) { const k = f.dataset.f; if (am.closed.has(k)) am.closed.delete(k); else am.closed.add(k); renderAM(); return; }
+    const t = ev.target.closest('.am-t'); if (!t) return;
+    if (ev.detail === 2) { addElement(t.dataset.a); setStatus('<strong>' + esc(assets[t.dataset.a].name) + '</strong>을(를) 지금 페이지에 추가했습니다'); return; }
+    am.sel = am.sel === t.dataset.a ? null : t.dataset.a; am.newF = false; renderAM();
+  });
+  $('amDet').addEventListener('click', ev => {
+    const a = assets[am.sel]; if (!a) return;
+    const g = ev.target.closest('[data-go]'); if (g) { gotoPage(Number(g.dataset.go)); return; }
+    if (ev.target.id === 'amAdd') { addElement(a.id); setStatus('<strong>' + esc(a.name) + '</strong>을(를) 지금 페이지에 추가했습니다'); }
+    if (ev.target.id === 'amRep') $('amRepIn').click();
+    if (ev.target.id === 'amShare') { setAinfo(a.id, { s: !ainfo(a.id).s }); renderAM(); histCheck(0); }
+    if (ev.target.id === 'amDel') { delete assets[a.id]; const k = assetOrder.indexOf(a.id); if (k >= 0) assetOrder.splice(k, 1); setAinfo(a.id, { f: '', s: false }); am.sel = null; renderAll(); setStatus('에셋을 지웠습니다'); }
+  });
+  $('amDet').addEventListener('change', ev => {
+    if (ev.target.id !== 'amFolder') return;
+    if (ev.target.value === '__new') { am.newF = true; renderAMDet(); return; }
+    setAinfo(am.sel, { f: ev.target.value }); am.newF = false; renderAM(); histCheck(0);
+  });
+  $('amDet').addEventListener('keydown', ev => {
+    if (ev.target.id !== 'amNewF') return; ev.stopPropagation();
+    if (ev.key === 'Enter') { const v = ev.target.value.trim().slice(0, 30); if (v) setAinfo(am.sel, { f: v }); am.newF = false; renderAM(); histCheck(0); }
+    if (ev.key === 'Escape') { am.newF = false; renderAMDet(); }
+  });
+  function replaceRefs(from, to) {
+    const r = v => v === from ? to : v;
+    state.pages.forEach(p => p.elements.forEach(e => { e.asset = r(e.asset); e.depthMap = r(e.depthMap); if (e.byLang) Object.keys(e.byLang).forEach(L => { e.byLang[L] = r(e.byLang[L]); }); (e.interactions || []).forEach(it => { it.target = r(it.target); }); }));
+  }
+  $('amRepIn').addEventListener('change', ev => {
+    const f = ev.target.files[0], old = assets[am.sel]; ev.target.value = ''; if (!f || !old) return;
+    const n = usage()[old.id] ? usage()[old.id].size : 0;
+    importBlob(f, f.name, null).then(a => {
+      if (!a) { setStatus('<strong>' + esc(f.name) + '</strong>을(를) 읽지 못했습니다.'); return; }
+      if (a.kind !== old.kind) { setStatus('종류가 달라 바꿀 수 없습니다 (' + aKindLbl(old) + ' → ' + aKindLbl(a) + ')'); delete assets[a.id]; assetOrder.splice(assetOrder.indexOf(a.id), 1); return; }
+      replaceRefs(old.id, a.id); setAinfo(a.id, ainfo(old.id)); setAinfo(old.id, { f: '', s: false });
+      delete assets[old.id]; assetOrder.splice(assetOrder.indexOf(old.id), 1);
+      am.sel = a.id; renderAll(); if (state.mode === 'preview') startPage();
+      setStatus('<strong>' + esc(old.name) + '</strong>을(를) <strong>' + esc(f.name) + '</strong>(으)로 바꿨습니다 · ' + n + '개 페이지에 반영');
+    }, () => setStatus('<strong>' + esc(f.name) + '</strong>을(를) 읽지 못했습니다.'));
+  });
+  $('amUp').addEventListener('click', () => $('amIn').click());
+  $('amIn').addEventListener('change', ev => {
+    const fs = [...ev.target.files]; ev.target.value = '';
+    Promise.all(fs.map(f => importBlob(f, f.name, null).catch(() => null))).then(list => { const ok = list.filter(Boolean); if (am.scope === 'page') am.scope = 'ep'; amScopeUi(); if (ok[0]) am.sel = ok[0].id; renderAll(); setStatus('에셋 ' + ok.length + '개를 올렸습니다' + (ok.length < fs.length ? ' · ' + (fs.length - ok.length) + '개는 읽지 못함' : '')); });
+  });
+  function amScopeUi() { document.querySelectorAll('[data-ams]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ams === am.scope))); }
+  document.querySelectorAll('[data-ams]').forEach(b => b.addEventListener('click', () => { am.scope = b.dataset.ams; amScopeUi(); renderAM(); }));
+  document.querySelectorAll('[data-amk]').forEach(b => b.addEventListener('click', () => { am.kind = b.dataset.amk; document.querySelectorAll('[data-amk]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderAM(); }));
+  $('amUnused').addEventListener('change', renderAM);
+  $('amView').addEventListener('click', () => { am.list = !am.list; $('amView').textContent = am.list ? '☰' : '⊞'; renderAM(); });
+  try { renderTree(); renderAM(); } catch (err) { }
+
   /* 하단 도크: 타임라인 · 깊이 보기 · 페이지 목록 */
-  let dockTab = (() => { try { return localStorage.getItem('vrcomics.dock') || 'tl'; } catch (err) { return 'tl'; } })();
-  const DOCK_HINT = { tl: '막대를 좌우로 끌어 등장 시각을 바꿉니다 · 점선 = 인터랙션으로 나타남', side: '옆에서 본 모습 · 막대를 좌우로 끌어 앞뒤 위치를 바꿉니다', strip: '누르면 그 페이지로 이동합니다' };
+  let dockTab = (() => { try { return localStorage.getItem('vrcomics.dock2') || 'strip'; } catch (err) { return 'tl'; } })();
+  const DOCK_HINT = { tl: '막대를 좌우로 끌어 등장 시각을 바꿉니다 · 점선 = 인터랙션으로 나타남', side: '옆에서 본 모습 · 막대를 좌우로 끌어 앞뒤 위치를 바꿉니다', strip: '누르면 이동 · 끌어서 순서·씬 변경 · Shift/Ctrl로 여러 장 선택' };
   function setDock(t) {
     dockTab = t;
     document.querySelectorAll('[data-dock]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.dock === t)));
     document.querySelectorAll('[data-dockp]').forEach(p => { p.hidden = p.dataset.dockp !== t; });
     $('dockHint').textContent = DOCK_HINT[t];
-    try { localStorage.setItem('vrcomics.dock', t); } catch (err) { }
+    try { localStorage.setItem('vrcomics.dock2', t); } catch (err) { }
     renderDock(); try { syncView(); } catch (err) { }
   }
   document.querySelectorAll('[data-dock]').forEach(b => b.addEventListener('click', () => { if ($('depthBody').hidden) $('depthToggle').click(); setDock(b.dataset.dock); }));
@@ -3219,18 +3725,6 @@
   const endT = () => { if (!tdrag) return; const m = tdrag.moved; tdrag = null; if (m) renderAll(); };
   tlEl.addEventListener('pointerup', endT); tlEl.addEventListener('pointercancel', endT);
   new ResizeObserver(() => { if (dockTab === 'tl' && !tdrag) renderDock(); }).observe(tlEl);
-  function renderStrip() {
-    const sx = 168 - 12, sy = 96, k = Math.min(sx / PAGE_W, sy / PAGE_H);
-    $('strip').innerHTML = state.pages.map((p, i) => {
-      const mini = p.elements.filter(e => e.type !== 'sound' && !e.hidden).sort((a, b) => b.depth - a.depth).map(e => {
-        const h = elH(e), L = (e.x - e.w / 2 + PAGE_W / 2) * k + (sx - PAGE_W * k) / 2, T = (PAGE_H / 2 - e.y - h / 2) * k + (sy - PAGE_H * k) / 2;
-        let st = ''; try { st = elThumb(e); } catch (err) { }
-        return '<i style="left:' + L.toFixed(1) + 'px;top:' + T.toFixed(1) + 'px;width:' + (e.w * k).toFixed(1) + 'px;height:' + (h * k).toFixed(1) + 'px;' + st + '"></i>';
-      }).join('');
-      return '<button type="button" class="pc" data-i="' + i + '" aria-current="' + (i === state.cur) + '"><div class="mini">' + mini + '</div><span><b>' + String(i + 1).padStart(2, '0') + '</b>' + esc(p.name) + '</span></button>';
-    }).join('') + '<button type="button" class="pc add" id="stripAdd">+ 페이지</button>';
-  }
-  $('strip').addEventListener('click', ev => { if (ev.target.closest('#stripAdd')) { $('pgAdd').click(); return; } const b = ev.target.closest('.pc'); if (b) gotoPage(Number(b.dataset.i)); });
   setDock(dockTab);
 
   /* 속성 섹션 접기: 제목(h3)을 누르면 다음 제목 전까지 접는다. 접은 상태는 기억해 둔다 */
