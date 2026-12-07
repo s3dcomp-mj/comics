@@ -2568,19 +2568,25 @@
     }, undefined, () => { handLoad[i] = 2; });
   }
   // 검지로 가리키는 자세(검지만 펴고 나머지는 접음)로 손을 올리면 다음 장, 내리면 이전 장
-  const points = [{ y0: null, cool: 0 }, { y0: null, cool: 0 }];
+  // 되돌아오는 동작 무시: 한 번 넘기면 그 방향으로 '잠금'. 반대 방향 움직임(손을 제자리로 돌리는 동작)은 무시하고,
+  // 손이 잠깐(0.35초) 멈추거나 자세를 풀면 잠금이 풀린다.
+  const points = [{ y0: null, cool: 0, lock: 0, ly: 0, lt: 0, still: 0 }, { y0: null, cool: 0, lock: 0, ly: 0, lt: 0, still: 0 }];
   function jw(hand, n, v) { const j = hand.joints[n]; if (!j || !j.visible) return null; return j.getWorldPosition(v || new THREE.Vector3()); }
   function handPoint(i, hand, now) {
     const P = points[i];
     const w = jw(hand, 'wrist'), it = jw(hand, 'index-finger-tip'), mt = jw(hand, 'middle-finger-tip'), rt2 = jw(hand, 'ring-finger-tip'), pt = jw(hand, 'pinky-finger-tip'), th = jw(hand, 'thumb-tip');
     if (!w || !it || !mt || !rt2 || !pt || !th) { P.y0 = null; return; }
     const iL = it.distanceTo(w), pose = iL > 0.12 && mt.distanceTo(w) < iL * 0.72 && rt2.distanceTo(w) < iL * 0.72 && pt.distanceTo(w) < iL * 0.72 && it.distanceTo(th) > 0.04;
-    if (!pose || drags[i]) { P.y0 = null; return; }
+    if (!pose || drags[i]) { P.y0 = null; P.lock = 0; return; }
     const y = it.y;
-    if (P.y0 === null) { P.y0 = y; return; }
-    if (now < P.cool) { P.y0 = y; return; }
+    if (P.y0 === null) { P.y0 = y; P.ly = y; P.lt = now; P.still = now; return; }
+    const sp = Math.abs(y - P.ly) / Math.max(0.001, (now - P.lt) / 1000); P.ly = y; P.lt = now;
+    if (sp > 0.08) P.still = now;
+    if (P.lock && now - P.still > 350) { P.lock = 0; P.y0 = y; }                 // 멈췄다: 잠금 해제
+    if (P.lock && (y - P.y0) * P.lock < 0) { P.y0 = y; return; }                 // 반대 방향(복귀)은 무시, 기준점만 따라간다
+    if (now < P.cool) return;
     const dy = y - P.y0;
-    if (Math.abs(dy) > 0.07) { stepPage(dy > 0 ? 1 : -1); P.y0 = y; P.cool = now + 300; }   // 7cm 움직일 때마다 한 장
+    if (Math.abs(dy) > 0.07) { const d = dy > 0 ? 1 : -1; stepPage(d); P.lock = d; P.y0 = y; P.cool = now + 300; }   // 7cm 움직일 때마다 한 장
   }
   function updateHands() {
     const hs = handStyle(), now = performance.now();
