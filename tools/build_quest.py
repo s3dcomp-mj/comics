@@ -3,6 +3,7 @@ src, out = sys.argv[1], sys.argv[2]
 S = open(src).read()
 boot = """  /* Quest 확인용 배포본: 같은 폴더의 project.json이 있으면 불러오고 바로 XR 미리보기로 연다 */
   (async function questBoot() {
+    try { localStorage.removeItem('vrcomics.project.v1'); } catch (err) { }   // 퀘스트 페이지는 늘 최신 데모(또는 project.json)로 시작
     await saveInit();
     try {
       const r = await fetch('project.json', { cache: 'no-store' });
