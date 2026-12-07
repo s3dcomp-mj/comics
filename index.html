@@ -257,6 +257,9 @@
   .preview .hud span { color: var(--text); font-family: var(--body); }
   .preview .pv-hint, .preview .toast { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 5px 13px; border-radius: 999px; background: rgba(10, 10, 10, .88); color: #dbe4de; font-size: 11px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
   .preview .pv-hint { bottom: 76px; }
+  .preview .vr-go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 40px; border-radius: 18px; border: 0; background: #f2f2f2; color: #0b0b0b; font-family: inherit; font-size: 22px; font-weight: 700; line-height: 1.2; cursor: pointer; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  .preview .vr-go small { font-size: 12px; font-weight: 500; color: #555; }
+  .preview .vr-go[hidden] { display: none; }
   .preview .toast { top: 14px; color: var(--amber); }
   .preview .on { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .preview .pv-hint, .preview .toast { transition: none; } }
@@ -588,6 +591,7 @@
           <div class="hud" id="pvHud">01 / 03<span>페이지</span></div>
           <div class="toast" id="pvToast"></div>
           <div class="pv-hint" id="pvHint"></div>
+          <button class="vr-go" id="vrGo" type="button" hidden>VR로 보기<small>헤드셋 전체 화면 · 고개로 둘러보기</small></button>
         </div>
         <div class="pv-bar">
           <div class="row">
@@ -2285,7 +2289,7 @@
   const centerNdc = new THREE.Vector2(0, 0);
   function laserNdc() { return locked() || eyeMode === 'lens' || !mouseIn ? centerNdc : ndc; }
   pvBox.addEventListener('pointerdown', ev => {
-    if (locked()) return;
+    if (locked() || ev.target.closest('button')) return;
     updateNdc(ev);
     look = { x: ev.clientX, y: ev.clientY, yaw: tYaw, pitch: tPitch, moved: false, btn: ev.button };
     pvBox.setPointerCapture(ev.pointerId);
@@ -2321,6 +2325,7 @@
     else { raycaster.setFromCamera(centerNdc, camera); doSelect(raycaster.ray.clone(), null); }
   });
   $('immBtn').addEventListener('click', async () => {
+    if (xrOK) { enterVR(); return; }   // 헤드셋에서는 2D 전체화면 대신 WebXR 몰입(시야 전체 + 헤드트래킹)
     const fail = () => setStatus('이 창에서는 몰입 모드가 막혀 있습니다. 드래그로 둘러보거나 단독 HTML 파일로 열어 보세요.');
     try { if (pvBox.requestFullscreen && !document.fullscreenElement) await pvBox.requestFullscreen(); } catch (err) { }
     try { const p = pvBox.requestPointerLock && pvBox.requestPointerLock(); if (p && p.catch) p.catch(fail); } catch (err) { fail(); }
@@ -2603,28 +2608,31 @@
   });
 
   /* VR 진입 */
-  const vrBtn = $('vrBtn'); let xrSession = null;
+  const vrBtn = $('vrBtn'); let xrSession = null, xrOK = false;
   async function checkXR() {
     if (!navigator.xr) { vrBtn.textContent = 'VR 미지원'; return; }
     try {
       const ok = await navigator.xr.isSessionSupported('immersive-vr');
-      if (ok) { vrBtn.disabled = false; vrBtn.textContent = 'VR로 보기'; } else vrBtn.textContent = 'VR 기기 없음';
+      if (ok) { xrOK = true; vrBtn.disabled = false; vrBtn.textContent = 'VR로 보기'; $('immBtn').textContent = 'VR 몰입 모드'; $('vrGo').hidden = false; } else vrBtn.textContent = 'VR 기기 없음';
     } catch (err) {
       vrBtn.textContent = 'VR 사용 불가';
       setStatus('이 창에서는 VR 진입이 막혀 있습니다. 단독 HTML 파일을 HTTPS 주소에서 열면 퀘스트에서 지금 만든 페이지를 바로 VR로 볼 수 있습니다.');
     }
   }
-  vrBtn.addEventListener('click', async () => {
+  vrBtn.addEventListener('click', () => enterVR());
+  $('vrGo').addEventListener('click', () => enterVR());
+  async function enterVR() {
     if (xrSession) { xrSession.end(); return; }
     try {
-      ensureAudio(); if (A && soundOn) await A.resume();
-      const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['hand-tracking'] });
-      await renderer.xr.setSession(s); xrSession = s; vrBtn.textContent = 'VR 나가기';
+      const sp = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });   // 클릭 직후 바로 요청 (사용자 동작 유효 시간 안에)
+      try { ensureAudio(); if (A && soundOn) A.resume().catch(() => { }); } catch (err) { }
+      const s = await sp;
+      await renderer.xr.setSession(s); xrSession = s; vrBtn.textContent = 'VR 나가기'; $('vrGo').hidden = true;
       camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0);
       if (state.mode !== 'preview') setMode('preview'); else startPage();
-      s.addEventListener('end', () => { xrSession = null; vrBtn.textContent = 'VR로 보기'; resizePv(); });
+      s.addEventListener('end', () => { xrSession = null; vrBtn.textContent = 'VR로 보기'; $('vrGo').hidden = false; resizePv(); });
     } catch (err) { setStatus('VR을 시작하지 못했습니다. 이 창에서는 막혀 있을 수 있으니 단독 HTML 파일을 HTTPS 주소에서 열어 보세요.'); }
-  });
+  }
 
 
   /* ================= 어시스턴트 (Claude 에이전트) =================
