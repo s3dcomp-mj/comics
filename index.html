@@ -712,9 +712,7 @@
         </div>
         <span class="sep"></span>
         <div class="seg vseg" id="viewSeg" role="group" aria-label="시점">
-          <button type="button" data-view="front" aria-pressed="true" title="정면에서 편집">정면</button>
-          <button type="button" data-view="side" aria-pressed="false" title="옆에서 본 깊이 보기를 아래에 엽니다">측면</button>
-          <button type="button" data-view="3d" aria-pressed="false" title="이 자리에서 3D로 미리보기">3D</button>
+          <button type="button" data-view="3d" aria-pressed="false" title="이 자리에서 3D로 미리보기 · 다시 누르면 편집으로">3D</button>
         </div>
         <span class="sep"></span>
         <button class="tbtn" id="rpToggle2" type="button" aria-pressed="true" title="오른쪽 패널 접기/펼치기" aria-label="오른쪽 패널 접기/펼치기"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M10 3v10"/></svg></button>
@@ -2621,12 +2619,12 @@
   /* 시점 전환(정면 · 측면 · 3D) · 전체 화면 미리보기 */
   const centerPane = document.querySelector('.center-pane');
   function syncView() {
-    const v = state.mode === 'preview' ? '3d' : (dockTab === 'side' && !$('depthBody').hidden ? 'side' : 'front');
+    const v = state.mode === 'preview' ? '3d' : 'edit';
     document.querySelectorAll('#viewSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
     centerPane.classList.toggle('pv3d', state.mode === 'preview' && !document.body.classList.contains('pvfull'));
   }
   function setView(v) {
-    if (v === '3d') { if (state.mode !== 'preview') setMode('preview'); }
+    if (v === '3d') { setMode(state.mode === 'preview' ? 'edit' : 'preview'); }
     else {
       if (state.mode !== 'edit') setMode('edit');
       if (v === 'side') { if ($('depthBody').hidden) $('depthToggle').click(); setDock('side'); }
