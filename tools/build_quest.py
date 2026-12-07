@@ -9,8 +9,8 @@ boot = """  /* Quest 확인용 배포본: 같은 폴더의 project.json이 있�
       const r = await fetch('project.json', { cache: 'no-store' });
       if (r.ok) { const d = await r.json(); await openSaved(d, m => dataUrlToBlob(m.data), '배포된 프로젝트를'); histReset(); sv.dirty = false; saveUi(); }
     } catch (err) { }
-    setPanel('lp', false); setPanel('ai', false); setRp(false);
-    setMode('preview');
+    setPanel('lp', false); setRp(false);
+    if (typeof pvFull === 'function') pvFull(true); else setMode('preview');
   })();
 """
 assert S.count("\n  saveInit();\n") == 1
