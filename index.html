@@ -276,6 +276,11 @@
   .preview .hud span { color: var(--text); font-family: var(--body); }
   .preview .pv-hint, .preview .toast { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 5px 13px; border-radius: 999px; background: rgba(10, 10, 10, .88); color: #dbe4de; font-size: 11px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s; }
   .preview .pv-hint { bottom: 76px; }
+  .pv-load { position: absolute; inset: 0; z-index: 30; background: #0b0b0c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #d8d8da; font-size: 13px; letter-spacing: .02em; }
+  .pv-load[hidden] { display: none; }
+  .pv-load-track { width: min(260px, 50%); height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .pv-load-bar { height: 100%; width: 0; background: #e8e8ea; transition: width .15s; }
+  .pv-load-n { font-size: 11px; color: #8a8a90; font-variant-numeric: tabular-nums; }
   .preview .vr-go-wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; display: flex; gap: 14px; }
   .preview .vr-go-wrap[hidden] { display: none; }
   .preview .vr-go { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 40px; border-radius: 18px; border: 0; background: #f2f2f2; color: #0b0b0b; font-family: inherit; font-size: 22px; font-weight: 700; line-height: 1.2; cursor: pointer; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
@@ -779,6 +784,7 @@
           <button class="pv-exit" id="pvExit" type="button" title="편집으로 돌아가기 (Esc)" aria-label="미리보기 닫기">✕</button>
           <div class="toast" id="pvToast"></div>
           <div class="pv-hint" id="pvHint"></div>
+          <div class="pv-load" id="pvLoad" hidden><div class="pv-load-t">불러오는 중</div><div class="pv-load-track"><div class="pv-load-bar" id="pvLoadBar"></div></div><div class="pv-load-n" id="pvLoadNum"></div></div>
           <div class="vr-go-wrap" id="vrGo" hidden>
             <button class="vr-go" id="vrGoVR" type="button">VR로 보기<small>헤드셋 전체 화면 · 고개로 둘러보기</small></button>
             <button class="vr-go" id="vrGoMR" type="button" hidden>MR로 보기<small>내 공간에 띄워 보기 · 패스스루</small></button>
@@ -2208,7 +2214,12 @@
     if (a.tex) return a.tex;
     let t;
     if (a.canvas) t = new THREE.CanvasTexture(a.canvas);
-    else if (a.img) { t = new THREE.Texture(a.img); t.needsUpdate = true; }
+    else if (a.img) {
+      // 큰 원본은 가장 긴 변 2048px로 줄여서 올린다 (VR에서 보이는 크기는 1200px 안팎 · 업로드·밉맵 시간이 줄어 첫 화면 끊김이 줄어듦)
+      const w = a.img.naturalWidth, h = a.img.naturalHeight, k = Math.min(1, 2048 / Math.max(w, h, 1));
+      if (k < 1) { const cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(a.img, 0, 0, cv.width, cv.height); t = new THREE.CanvasTexture(cv); }
+      else { t = new THREE.Texture(a.img); t.needsUpdate = true; }
+    }
     else if (a.video) t = new THREE.VideoTexture(a.video);
     // 큰 원본이 작게 축소돼 보일 때 지글거림(앨리어싱) 방지: 정지 이미지는 밉맵 + 이방성 필터. 영상은 매 프레임 밉맵 비용 때문에 제외.
     if (a.video) { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; }
@@ -2229,6 +2240,71 @@
       a[key] = t; return t;
     }
     const t = baseTex(a).clone(); t.repeat.set(0.5, 1); t.offset.set(off, 0); t.needsUpdate = true; a[key] = t; return t;
+  }
+  /* 미리 올려 두기: 재생 전에 모든 페이지의 그림을 미리 줄이고(SBS는 눈마다 자르고) GPU에 올려 둔다.
+     안 하면 첫 페이지를 볼 때 큰 그림 업로드·밉맵 만들기가 한꺼번에 몰려 고개를 돌릴 때 툭툭 끊긴다. */
+  /* 미리 준비: 그림을 디코딩하고(SBS는 눈별 캔버스로 나눠서) GPU에 올려 둔다.
+     재생 시작 때는 지금 페이지부터 3장만 로딩 화면 뒤에서 준비하고, 나머지는 뒤에서 천천히 불러온다. */
+  let warmQ = Promise.resolve(), bgWarmTok = 0;
+  function pageAssets(p) {
+    const out = [];
+    (p ? p.elements : []).forEach(e => {
+      if (e.type === 'sound' || e.type === 'balloon' || e.type === 'model') return;
+      [e.asset].concat(e.byLang ? Object.values(e.byLang) : [], e.depthMap ? [e.depthMap] : []).forEach(id => { const a = assets[id]; if (a && !a.video && (a.img || a.canvas) && !out.includes(a)) out.push(a); });
+    });
+    return out;
+  }
+  async function warmAsset(a) {
+    if (a._warm) return;
+    try { if (a.img && a.img.decode) await a.img.decode(); } catch (err) { }
+    try {
+      const ts = a.stereo ? [eyeTex(a, 'texL', 0), eyeTex(a, 'texR', 0.5)] : [baseTex(a)];
+      ts.forEach(t => { if (!t.userData.warm) { renderer.initTexture(t); t.userData.warm = true; } });
+      a._warm = true;
+    } catch (err) { }
+  }
+  function warmPages(idxs, onProg, slow) {
+    const job = warmQ.then(async () => {
+      const list = [];
+      idxs.forEach(i => pageAssets(state.pages[i]).forEach(a => { if (!a._warm && !list.includes(a)) list.push(a); }));
+      let k = 0; if (onProg) onProg(0, list.length);
+      for (const a of list) {
+        await warmAsset(a); k++; if (onProg) onProg(k, list.length);
+        await new Promise(r => setTimeout(r, slow ? 120 : 0));
+      }
+    });
+    warmQ = job.catch(() => { });
+    return job;
+  }
+  function prewarmAll(onProg) { return warmPages(state.pages.map((_, i) => i), onProg); }
+  function warmAhead(from) {   // 첫 3장 이후는 읽는 위치 앞쪽부터 한 장씩 천천히
+    const tok = ++bgWarmTok;
+    (async () => {
+      const n = state.pages.length, order = [];
+      for (let d = 0; d < n; d++) { const i = from + d; if (i < n) order.push(i); }
+      for (let i = from - 1; i >= 0; i--) order.push(i);
+      for (const i of order) { if (tok !== bgWarmTok) return; await warmPages([i], null, true); }
+    })();
+  }
+  function showLoad(on, k, n) {
+    const L = $('pvLoad'); if (!L) return;
+    L.hidden = !on; pvBox.classList.toggle('loading', on); try { $('pvVr').disabled = on; $('vrBtn').disabled = on || !xrOK; } catch (err) { }
+    if (on) { $('pvLoadBar').style.width = (n ? Math.round(k / n * 100) : 0) + '%'; $('pvLoadNum').textContent = n ? k + ' / ' + n : ''; }
+  }
+  let pvGen = 0;
+  async function startPreview() {
+    const gen = ++pvGen, from = Math.max(0, state.cur), first = [from, from + 1, from + 2].filter(i => i < state.pages.length);
+    const need = first.some(i => pageAssets(state.pages[i]).some(a => !a._warm));
+    if (need) {
+      showLoad(true, 0, 0);
+      try { await warmPages(first, (k, n) => { if (gen === pvGen) showLoad(true, k, n); }); } catch (err) { }
+      if (gen !== pvGen || state.mode !== 'preview') return;
+    }
+    trans = null; startPage(); showHint();
+    try { renderer.compile(scene, camera); } catch (err) { }   // 셰이더도 미리 만들어 첫 프레임 끊김 방지
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (gen === pvGen) showLoad(false);
+    warmAhead(from + 3);
   }
   let live = [], pageStart = 0, soundNodes = [], playingVideos = [];
   /* 세로 스크롤 미리보기: 페이지를 위에서 아래로 이어 붙이고, 스크롤 위치 근처의 페이지만 만들어 둔다(앞 1장 · 뒤 2장).
@@ -2623,8 +2699,8 @@
     state.mode = m;
     document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
     $('editView').hidden = m !== 'edit'; $('previewView').hidden = m !== 'preview';
-    if (m === 'preview') { gzUi(); sharpUi(); mrUi(); try { applyGlass(); } catch (err) { } resizePv(); ensureAudio(); if (A && soundOn) A.resume(); trans = null; startPage(); showHint(); }
-    else { trans = null; clearPage(); renderStage(); }
+    if (m === 'preview') { gzUi(); sharpUi(); mrUi(); try { applyGlass(); } catch (err) { } resizePv(); ensureAudio(); if (A && soundOn) A.resume(); startPreview(); }
+    else { pvGen++; showLoad(false); trans = null; clearPage(); renderStage(); }
     try { syncView(); } catch (err) { }
   }
   document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -3715,6 +3791,7 @@
     bumpUid(); ai.undo.length = 0; $('aiUndo').disabled = true;
     renderAll(); histReset();
     if (state.mode === 'preview' || renderer.xr.isPresenting) startPage();
+    Object.values(assets).forEach(a => { if (a) a._warm = false; });
     return miss;
   }
   function b64ToBlob(b64, type) {
